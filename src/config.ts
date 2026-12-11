@@ -101,7 +101,7 @@ export interface Category {
 
 /**
  * Thématiques organisées d'après les compétences du CV : données (ingénierie, BI, santé),
- * IA & science (data science, IA/NLP, agents), ingénierie (code, web, DevOps, sécurité), pratique.
+ * IA & science (data science, ML, IA/NLP, agents), ingénierie (code, web, DevOps, MLOps, sécurité), pratique.
  */
 export const categories = [
   {
@@ -140,9 +140,18 @@ export const categories = [
     slug: 'data-science',
     label: 'Data science',
     description:
-      'Statistiques, apprentissage supervisé et non supervisé, analyse multidimensionnelle.',
+      'Statistiques, analyse exploratoire, analyse multidimensionnelle et démarche scientifique.',
     icon: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
     color: '--cat-data-science',
+    group: 'IA & science',
+  },
+  {
+    slug: 'ml',
+    label: 'Machine learning',
+    description:
+      'Apprentissage supervisé et non supervisé : régression, régression logistique, SVM, arbres, clustering et évaluation.',
+    icon: '<path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/>',
+    color: '--cat-ml',
     group: 'IA & science',
   },
   {
@@ -192,6 +201,15 @@ export const categories = [
     description: 'AWS, IAM, stockage, réseau, coûts et bonnes pratiques cloud.',
     icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.500z"/>',
     color: '--cat-cloud',
+    group: 'Ingénierie',
+  },
+  {
+    slug: 'mlops',
+    label: 'MLOps',
+    description:
+      'Du notebook à la production : suivi d’expériences, déploiement, surveillance et réentraînement des modèles.',
+    icon: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    color: '--cat-mlops',
     group: 'Ingénierie',
   },
   {
