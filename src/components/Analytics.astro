@@ -2,13 +2,9 @@
 import { analytics } from '../config';
 ---
 
-{
-  analytics.provider === 'plausible' && analytics.src && (
-    <script is:inline defer data-domain={analytics.domain} src={analytics.src} />
-  )
-}
-{
-  analytics.provider === 'umami' && analytics.src && (
-    <script is:inline defer data-website-id={analytics.websiteId} src={analytics.src} />
-  )
-}
+{analytics.provider === 'plausible' && analytics.src && (
+  <script is:inline defer data-domain={analytics.domain} src={analytics.src} />
+)}
+{analytics.provider === 'umami' && analytics.src && (
+  <script is:inline defer data-website-id={analytics.websiteId} src={analytics.src} />
+)}

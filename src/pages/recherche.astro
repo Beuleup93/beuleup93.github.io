@@ -15,7 +15,9 @@ const base = import.meta.env.BASE_URL;
     <h1 class="h-display">Recherche</h1>
     <form class="mt-6 grid gap-5" role="search" onsubmit="return false">
       <div>
-        <label for="q" class="mb-2 block font-semibold">Votre recherche</label>
+        <label for="q" class="mb-2 block font-semibold">
+          Votre recherche
+        </label>
         <input
           id="q"
           name="q"
@@ -30,22 +32,23 @@ const base = import.meta.env.BASE_URL;
         <legend class="mb-2 font-semibold">Thématique</legend>
         <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <label class="chip cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2">
-            <input type="radio" name="c" value="" class="sr-only" checked />Toutes
+            <input type="radio" name="c" value="" class="sr-only" checked />
+            Toutes
           </label>
-          {
-            cats.map((c) => (
-              <label class="chip cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2">
-                <input type="radio" name="c" value={c.label} class="sr-only" />
-                {c.label}
-              </label>
-            ))
-          }
+          {cats.map((c) => (
+            <label class="chip cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2">
+              <input type="radio" name="c" value={c.label} class="sr-only" />
+              {c.label}
+            </label>
+          ))}
         </div>
       </fieldset>
     </form>
     <p id="status" role="status" aria-live="polite" class="text-muted mt-6 min-h-6 text-sm"></p>
     <ol id="results" class="mt-2 grid gap-4"></ol>
-    <noscript><p class="mt-6">La recherche nécessite JavaScript.</p></noscript>
+    <noscript>
+      <p class="mt-6">La recherche nécessite JavaScript.</p>
+    </noscript>
   </div>
 
   <script>

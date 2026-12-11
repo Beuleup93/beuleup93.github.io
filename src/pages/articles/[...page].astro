@@ -27,15 +27,15 @@ const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
     <div class="mt-6">
       <CategoryFilter categories={cats} total={total} />
     </div>
-    {
-      page.data.length > 0 ? (
-        <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {page.data.map((p) => <PostCard post={p} />)}
-        </ul>
-      ) : (
-        <p class="text-muted mt-8">Aucun article pour le moment.</p>
-      )
-    }
+    {page.data.length > 0 ? (
+      <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {page.data.map((p) => (
+          <PostCard post={p} />
+        ))}
+      </ul>
+    ) : (
+      <p class="text-muted mt-8">Aucun article pour le moment.</p>
+    )}
     <Pagination {page} label="Pagination des articles" />
   </div>
 </BaseLayout>

@@ -19,5 +19,6 @@ const Tag = link ? 'a' : 'span';
   style={`--c: var(${cat.color})`}
   href={link ? href(`/thematiques/${cat.slug}/`) : undefined}
 >
-  <Icon svg={cat.icon} />{cat.label}
+  <Icon svg={cat.icon} />
+  {cat.label}
 </Tag>

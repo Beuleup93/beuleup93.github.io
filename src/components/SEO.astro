@@ -17,8 +17,17 @@ interface Props {
   jsonLd?: object[];
 }
 const {
-  title, description, path, image, type = 'website', noindex = false,
-  publishedTime, modifiedTime, section, tags = [], jsonLd = [],
+  title,
+  description,
+  path,
+  image,
+  type = 'website',
+  noindex = false,
+  publishedTime,
+  modifiedTime,
+  section,
+  tags = [],
+  jsonLd = [],
 } = Astro.props;
 const fullTitle = path === '/' ? title : `${title} · ${site.name}`;
 const canonical = absoluteUrl(path);
@@ -40,12 +49,24 @@ const og = image ? new URL(image, site.url).toString() : absoluteUrl(site.defaul
 {publishedTime && <meta property="article:published_time" content={publishedTime} />}
 {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
 {section && <meta property="article:section" content={section} />}
-{tags.map((t) => <meta property="article:tag" content={t} />)}
+{tags.map((t) => (
+  <meta property="article:tag" content={t} />
+))}
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={og} />
 
-<link rel="alternate" type="application/rss+xml" title={`${site.name} — flux RSS`} href={href('/rss.xml')} />
-{jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...d })} />)}
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title={`${site.name} — flux RSS`}
+  href={href('/rss.xml')}
+/>
+{jsonLd.map((d) => (
+  <script
+    type="application/ld+json"
+    set:html={JSON.stringify({ '@context': 'https://schema.org', ...d })}
+  />
+))}

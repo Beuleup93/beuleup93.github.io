@@ -29,38 +29,52 @@ const latest = posts.slice(0, site.homeLatestCount);
     <h1 class="h-display max-w-[20ch]">Data, IA, agents et CI/CD, sans le bruit.</h1>
     <p class="text-muted mt-5 max-w-[60ch] text-lg">{site.description}</p>
     <div class="mt-7 flex flex-wrap gap-3">
-      <a class="btn btn-primary" href={href('/articles/')}>Lire les articles</a>
-      <a class="btn" href={href('/recherche/')}>Rechercher</a>
+      <a class="btn btn-primary" href={href('/articles/')}>
+        Lire les articles
+      </a>
+      <a class="btn" href={href('/recherche/')}>
+        Rechercher
+      </a>
     </div>
   </section>
 
-  {
-    cats.length > 0 && (
-      <section class="container-page mt-16" aria-labelledby="cats-title">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <h2 id="cats-title" class="h-section">Thématiques</h2>
-          <a class="text-accent tap font-semibold" href={href('/thematiques/')}>Tout voir →</a>
-        </div>
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cats.map((c) => <CategoryCard category={c} />)}
-        </ul>
-      </section>
-    )
-  }
+  {cats.length > 0 && (
+    <section class="container-page mt-16" aria-labelledby="cats-title">
+      <div class="mb-6 flex items-end justify-between gap-4">
+        <h2 id="cats-title" class="h-section">
+          Thématiques
+        </h2>
+        <a class="text-accent tap font-semibold" href={href('/thematiques/')}>
+          Tout voir →
+        </a>
+      </div>
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {cats.map((c) => (
+          <CategoryCard category={c} />
+        ))}
+      </ul>
+    </section>
+  )}
 
   <section class="container-page mt-16" aria-labelledby="latest-title">
     <div class="mb-6 flex items-end justify-between gap-4">
-      <h2 id="latest-title" class="h-section">Derniers articles</h2>
-      {posts.length > 0 && <a class="text-accent tap font-semibold" href={href('/articles/')}>Tous les articles →</a>}
+      <h2 id="latest-title" class="h-section">
+        Derniers articles
+      </h2>
+      {posts.length > 0 && (
+        <a class="text-accent tap font-semibold" href={href('/articles/')}>
+          Tous les articles →
+        </a>
+      )}
     </div>
-    {
-      latest.length > 0 ? (
-        <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {latest.map((p, i) => <PostCard post={p} eager={i < 3} />)}
-        </ul>
-      ) : (
-        <p class="text-muted">Les premiers articles arrivent bientôt.</p>
-      )
-    }
+    {latest.length > 0 ? (
+      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {latest.map((p, i) => (
+          <PostCard post={p} eager={i < 3} />
+        ))}
+      </ul>
+    ) : (
+      <p class="text-muted">Les premiers articles arrivent bientôt.</p>
+    )}
   </section>
 </BaseLayout>

@@ -43,8 +43,10 @@ async function run() {
   const q = input.value.trim();
   const c = category();
   const url = new URL(location.href);
-  q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
-  c ? url.searchParams.set('c', c) : url.searchParams.delete('c');
+  if (q) url.searchParams.set('q', q);
+  else url.searchParams.delete('q');
+  if (c) url.searchParams.set('c', c);
+  else url.searchParams.delete('c');
   history.replaceState(null, '', url);
 
   list.replaceChildren();

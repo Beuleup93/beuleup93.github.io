@@ -11,18 +11,29 @@ import { href } from '../utils/url';
     </div>
     <nav aria-label="Liens du pied de page" class="sm:justify-self-end">
       <ul class="flex flex-wrap gap-x-2 gap-y-0 sm:justify-end">
-        <li><a class="nav-link" href={href('/rss.xml')}>RSS</a></li>
-        <li><a class="nav-link" href={href('/recherche/')}>Recherche</a></li>
-        <li><a class="nav-link" href={href('/a-propos/')}>À propos</a></li>
-        {
-          socials.map((s) => (
-            <li>
-              <a class="nav-link" href={s.href} rel="me noopener" target="_blank">
-                {s.label}<span class="sr-only"> (nouvel onglet)</span>
-              </a>
-            </li>
-          ))
-        }
+        <li>
+          <a class="nav-link" href={href('/rss.xml')}>
+            RSS
+          </a>
+        </li>
+        <li>
+          <a class="nav-link" href={href('/recherche/')}>
+            Recherche
+          </a>
+        </li>
+        <li>
+          <a class="nav-link" href={href('/a-propos/')}>
+            À propos
+          </a>
+        </li>
+        {socials.map((s) => (
+          <li>
+            <a class="nav-link" href={s.href} rel="me noopener" target="_blank">
+              {s.label}
+              <span class="sr-only"> (nouvel onglet)</span>
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
     <p class="text-muted text-sm sm:col-span-2">

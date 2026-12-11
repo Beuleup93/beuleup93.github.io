@@ -7,7 +7,8 @@ import ThemeToggle from './ThemeToggle.astro';
 
 const cats = await getActiveCategories();
 const path = Astro.url.pathname;
-const current = (p: string) => (path === href(p) ? 'page' : path.startsWith(href(p)) ? 'true' : undefined);
+const current = (p: string) =>
+  path === href(p) ? 'page' : path.startsWith(href(p)) ? 'true' : undefined;
 const links = [
   { p: '/articles/', label: 'Articles' },
   { p: '/tags/', label: 'Tags' },
@@ -34,7 +35,17 @@ const links = [
         aria-controls="site-nav"
         aria-label="Menu"
       >
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
       </button>
     </div>
 
@@ -55,44 +66,57 @@ const links = [
             aria-controls="submenu-categories"
           >
             Thématiques
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
           </button>
           <div id="submenu-categories" data-submenu data-open="false" class="max-lg:pl-3">
             <ul class="grid gap-0.5">
-              {
-                cats.map((c) => (
-                  <li>
-                    <a
-                      class="nav-link gap-3"
-                      href={href(`/thematiques/${c.slug}/`)}
-                      aria-current={path.startsWith(href(`/thematiques/${c.slug}/`)) ? 'page' : undefined}
-                    >
-                      <span style={`color: var(${c.color})`}>
-                        <Icon svg={c.icon} class="size-5" />
-                      </span>
-                      <span class="flex-1">{c.label}</span>
-                      <span class="text-muted text-sm">{c.count}</span>
-                    </a>
-                  </li>
-                ))
-              }
+              {cats.map((c) => (
+                <li>
+                  <a
+                    class="nav-link gap-3"
+                    href={href(`/thematiques/${c.slug}/`)}
+                    aria-current={
+                      path.startsWith(href(`/thematiques/${c.slug}/`)) ? 'page' : undefined
+                    }
+                  >
+                    <span style={`color: var(${c.color})`}>
+                      <Icon svg={c.icon} class="size-5" />
+                    </span>
+                    <span class="flex-1">{c.label}</span>
+                    <span class="text-muted text-sm">{c.count}</span>
+                  </a>
+                </li>
+              ))}
               <li>
-                <a class="nav-link font-semibold" href={href('/thematiques/')} aria-current={current('/thematiques/')}>
+                <a
+                  class="nav-link font-semibold"
+                  href={href('/thematiques/')}
+                  aria-current={current('/thematiques/')}
+                >
                   Toutes les thématiques →
                 </a>
               </li>
             </ul>
           </div>
         </li>
-        {
-          links.map((l) => (
-            <li>
-              <a class="nav-link" href={href(l.p)} aria-current={current(l.p)}>
-                {l.label}
-              </a>
-            </li>
-          ))
-        }
+        {links.map((l) => (
+          <li>
+            <a class="nav-link" href={href(l.p)} aria-current={current(l.p)}>
+              {l.label}
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
   </div>

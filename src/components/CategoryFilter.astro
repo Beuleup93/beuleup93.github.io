@@ -21,19 +21,17 @@ const { categories, current, total } = Astro.props;
         Toutes<span class="count">{total}</span>
       </a>
     </li>
-    {
-      categories.map((c) => (
-        <li class="snap-start">
-          <a
-            class="chip"
-            href={href(`/thematiques/${c.slug}/`)}
-            aria-current={current === c.slug ? 'page' : undefined}
-          >
-            {c.label}
-            <span class="count">{c.count}</span>
-          </a>
-        </li>
-      ))
-    }
+    {categories.map((c) => (
+      <li class="snap-start">
+        <a
+          class="chip"
+          href={href(`/thematiques/${c.slug}/`)}
+          aria-current={current === c.slug ? 'page' : undefined}
+        >
+          {c.label}
+          <span class="count">{c.count}</span>
+        </a>
+      </li>
+    ))}
   </ul>
 </nav>

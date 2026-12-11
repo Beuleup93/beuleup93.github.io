@@ -39,7 +39,9 @@ const { description = site.description, ...rest } = Astro.props;
         let t = null;
         try {
           t = localStorage.getItem('theme');
-        } catch {}
+        } catch {
+          /* stockage indisponible */
+        }
         if (t !== 'light' && t !== 'dark')
           t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         root.dataset.theme = t;

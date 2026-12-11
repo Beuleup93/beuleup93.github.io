@@ -9,37 +9,31 @@ const { headings, variant } = Astro.props;
 const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
-{
-  items.length > 1 && variant === 'mobile' && (
-    <details class="border-line bg-subtle mb-8 rounded-xl border xl:hidden">
-      <summary class="tap flex cursor-pointer items-center px-4 font-semibold">
-        Sommaire
-      </summary>
-      <nav aria-label="Sommaire (mobile)" class="toc px-2 pb-3">
-        <ul>
-          {items.map((h) => (
-            <li class={`depth-${h.depth}`}>
-              <a href={`#${h.slug}`}>{h.text}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </details>
-  )
-}
-{
-  items.length > 1 && variant === 'desktop' && (
-    <aside class="hidden xl:block">
-      <nav aria-label="Sommaire" class="toc sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
-        <p class="text-muted mb-2 px-2 text-xs font-bold tracking-wider uppercase">Sommaire</p>
-        <ul>
-          {items.map((h) => (
-            <li class={`depth-${h.depth}`}>
-              <a href={`#${h.slug}`}>{h.text}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-  )
-}
+{items.length > 1 && variant === 'mobile' && (
+  <details class="border-line bg-subtle mb-8 rounded-xl border xl:hidden">
+    <summary class="tap flex cursor-pointer items-center px-4 font-semibold">Sommaire</summary>
+    <nav aria-label="Sommaire (mobile)" class="toc px-2 pb-3">
+      <ul>
+        {items.map((h) => (
+          <li class={`depth-${h.depth}`}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </details>
+)}
+{items.length > 1 && variant === 'desktop' && (
+  <aside class="hidden xl:block">
+    <nav aria-label="Sommaire" class="toc sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
+      <p class="text-muted mb-2 px-2 text-xs font-bold tracking-wider uppercase">Sommaire</p>
+      <ul>
+        {items.map((h) => (
+          <li class={`depth-${h.depth}`}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </aside>
+)}

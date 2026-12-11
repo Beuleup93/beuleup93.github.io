@@ -18,6 +18,7 @@ export function readingTime(markdown: string): number {
     .replace(/^(import|export)\s.*$/gm, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/[#>*_`|\-[\]()!]/g, ' ');
-  const words = prose.split(/\s+/).filter(Boolean).length + code.split(/\s+/).filter(Boolean).length / 2;
+  const words =
+    prose.split(/\s+/).filter(Boolean).length + code.split(/\s+/).filter(Boolean).length / 2;
   return Math.max(1, Math.round(words / 230));
 }

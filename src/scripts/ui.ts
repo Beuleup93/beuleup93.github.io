@@ -32,7 +32,12 @@ function closeAll(returnFocus = false) {
     setOpen(subToggle, sub, false);
     if (returnFocus) subToggle.focus();
   }
-  if (menuToggle && menu && menuToggle.getAttribute('aria-expanded') === 'true' && !desktop.matches) {
+  if (
+    menuToggle &&
+    menu &&
+    menuToggle.getAttribute('aria-expanded') === 'true' &&
+    !desktop.matches
+  ) {
     setOpen(menuToggle, menu, false);
     if (returnFocus) menuToggle.focus();
   }
@@ -46,7 +51,8 @@ document.addEventListener('click', (e) => {
   // Sous-menu desktop : fermeture au clic extérieur
   if (desktop.matches && subToggle && sub && !subToggle.parentElement?.contains(t)) closeAll();
   // Menu mobile : fermeture au clic hors de l'en-tête
-  if (!desktop.matches && menu && menuToggle && !menu.contains(t) && !menuToggle.contains(t)) closeAll();
+  if (!desktop.matches && menu && menuToggle && !menu.contains(t) && !menuToggle.contains(t))
+    closeAll();
 });
 document.addEventListener('focusin', (e) => {
   if (desktop.matches && subToggle && sub && !subToggle.parentElement?.contains(e.target as Node))
