@@ -1,39 +1,100 @@
 ---
 title: "Valider la qualité des données avant ingestion"
-description: "Contrôler les données à l'entrée évite de propager les erreurs dans tout l'entrepôt. Les contrôles essentiels et comment les mettre en place."
+description: "Contrôler les données à l'entrée évite de propager les erreurs dans tout l'entrepôt. Les contrôles essentiels, des exemples SQL et PySpark, et la stratégie de quarantaine."
 pubDate: 2026-12-04
+updatedDate: 2026-12-10
 category: data
-tags: [qualité, pipelines, sql]
+tags: [qualité, pipelines, sql, pyspark]
 draft: true
 ---
 
-Corriger une donnée erronée une fois qu'elle est dans l'entrepôt coûte bien plus cher que de la refuser à l'entrée. La validation avant ingestion est la première ligne de défense d'un pipeline fiable.
+Corriger une donnée erronée une fois qu'elle est dans l'entrepôt coûte bien plus cher que de la refuser à l'entrée : il faut retrouver tout ce qui en dépend (tables dérivées, tableaux de bord, modèles), puis recalculer. La validation avant ingestion est la première ligne de défense d'un pipeline fiable.
+
+## Où placer les contrôles
+
+```mermaid
+flowchart LR
+  S[Source] --> R[Zone brute]
+  R --> V{Validation}
+  V -- conforme --> C[Zone propre]
+  V -- non conforme --> Q[Quarantaine]
+  Q --> A[Alerte et analyse]
+  C --> U[Tables métier et BI]
+```
+
+On conserve toujours la donnée brute telle qu'elle est arrivée, on valide ensuite, puis on promeut les lots conformes. Les lots rejetés vont en quarantaine avec la raison du rejet, ce qui permet de rejouer après correction.
 
 ## Les contrôles de base
 
-| Contrôle        | Question posée                              | Exemple                              | Sévérité |
-| --------------- | ------------------------------------------- | ------------------------------------ | -------- |
-| Schéma          | Les colonnes et les types sont-ils attendus ? | `order_id` est un entier             | Bloquant |
-| Complétude      | Les champs obligatoires sont-ils remplis ?  | `customer_id` jamais nul             | Bloquant |
-| Unicité         | Y a-t-il des doublons ?                     | Une seule ligne par `order_id`       | Bloquant |
-| Plage de valeurs | Les valeurs sont-elles plausibles ?        | `amount` entre 0 et 100 000          | Alerte   |
-| Fraîcheur       | Les données sont-elles à jour ?             | Dernier événement de moins de 24 h   | Alerte   |
-| Volumétrie      | Le volume est-il cohérent avec l'habitude ? | ± 30 % par rapport à la moyenne      | Alerte   |
+| Contrôle         | Question posée                                 | Exemple                            | Sévérité |
+| ---------------- | ---------------------------------------------- | ---------------------------------- | -------- |
+| Schéma           | Les colonnes et les types sont-ils attendus ?  | `order_id` est un entier           | Bloquant |
+| Complétude       | Les champs obligatoires sont-ils remplis ?     | `customer_id` jamais nul           | Bloquant |
+| Unicité          | Y a-t-il des doublons ?                        | Une seule ligne par `order_id`     | Bloquant |
+| Intégrité        | Les références existent-elles ?                | Chaque `customer_id` existe en dimension | Bloquant |
+| Plage de valeurs | Les valeurs sont-elles plausibles ?            | `amount` entre 0 et 100 000        | Alerte   |
+| Fraîcheur        | Les données sont-elles à jour ?                | Dernier événement de moins de 24 h | Alerte   |
+| Volumétrie       | Le volume est-il cohérent avec l'habitude ?    | Écart de 30 % ou moins vs la moyenne | Alerte   |
 
 ## Un exemple en SQL
 
+Une requête de contrôle qui retourne les lignes rejetées avec la raison :
+
 ```sql
--- Lignes rejetées : montant négatif ou client manquant
-SELECT order_id, customer_id, amount
+SELECT order_id, customer_id, amount,
+       CASE
+         WHEN customer_id IS NULL THEN 'client manquant'
+         WHEN amount < 0          THEN 'montant négatif'
+         WHEN amount > 100000     THEN 'montant hors plage'
+       END AS motif_rejet
 FROM staging.orders
-WHERE amount < 0
-   OR customer_id IS NULL;
+WHERE customer_id IS NULL
+   OR amount < 0
+   OR amount > 100000;
+
+-- Doublons sur la clé métier
+SELECT order_id, COUNT(*) AS n
+FROM staging.orders
+GROUP BY order_id
+HAVING COUNT(*) > 1;
+```
+
+## Le même contrôle en PySpark
+
+Sur de gros volumes, on exprime les règles en colonnes et on sépare lots valides et rejetés en un seul passage :
+
+```python
+from pyspark.sql import functions as F
+
+rules = {
+    "client manquant": F.col("customer_id").isNull(),
+    "montant négatif": F.col("amount") < 0,
+    "montant hors plage": F.col("amount") > 100_000,
+}
+
+# La première règle violée donne le motif de rejet
+motif = F.coalesce(*[F.when(cond, F.lit(name)) for name, cond in rules.items()])
+checked = orders.withColumn("motif_rejet", motif)
+
+valid = checked.filter(F.col("motif_rejet").isNull()).drop("motif_rejet")
+rejected = checked.filter(F.col("motif_rejet").isNotNull())
+
+taux_rejet = rejected.count() / max(checked.count(), 1)
+if taux_rejet > 0.05:  # seuil bloquant : trop de rejets = problème en amont
+    raise ValueError(f"Taux de rejet anormal : {taux_rejet:.1%}")
 ```
 
 ## Bloquer ou alerter ?
 
-Distinguez les contrôles **bloquants** (le lot est mis en quarantaine) des contrôles d'**alerte** (le lot passe, mais une notification part). Un excès de contrôles bloquants finit par paralyser l'équipe ; un excès d'alertes est ignoré.
+Distinguez les contrôles **bloquants** (le lot est mis en quarantaine, rien n'est publié) des contrôles d'**alerte** (le lot passe, mais une notification part). Un excès de contrôles bloquants finit par paralyser l'équipe ; un excès d'alertes finit par être ignoré. Une règle utile : un contrôle devient bloquant quand une donnée fausse aurait un impact métier que personne ne détecterait à temps.
+
+## Quelques principes d'organisation
+
+1. **Les règles sont du code** : versionnées, relues, testées avec des jeux de données volontairement faux.
+2. **Chaque règle a un propriétaire** : sans lui, personne ne tranche quand elle échoue.
+3. **Mesurez le taux de rejet dans le temps** : une dérive lente en dit long sur la santé d'une source.
+4. **Documentez les rejets** : conservez le motif, la date et le lot, pour pouvoir rejouer et auditer.
 
 ## À retenir
 
-Validez tôt, versionnez vos règles comme du code, et mesurez le taux de rejet dans le temps : il en dit long sur la santé de vos sources.
+Validez tôt, séparez le brut du propre, et traitez la qualité comme une fonctionnalité du pipeline plutôt que comme un nettoyage après coup.

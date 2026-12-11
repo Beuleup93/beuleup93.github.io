@@ -1,15 +1,19 @@
 ---
+import { categoryGroups } from '../../config';
 import { absoluteUrl } from '../../utils/url';
 import { getActiveCategories } from '../../utils/posts';
 import CategoryCard from '../../components/CategoryCard.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const cats = await getActiveCategories();
+const groups = categoryGroups
+  .map((name) => ({ name, items: cats.filter((c) => c.group === name) }))
+  .filter((g) => g.items.length > 0);
 ---
 
 <BaseLayout
   title="Thématiques"
-  description="Toutes les thématiques du blog : data, IA, agents IA, DevOps, développement, sécurité, outils et carrière."
+  description="Toutes les thématiques du blog, regroupées par domaine : données, IA et science, ingénierie, pratique."
   path="/thematiques/"
   jsonLd={[
     {
@@ -29,14 +33,22 @@ const cats = await getActiveCategories();
   <div class="container-page pt-10 sm:pt-14">
     <h1 class="h-display">Thématiques</h1>
     <p class="text-muted mt-4 max-w-[60ch] text-lg">
-      Choisissez un sujet pour parcourir les articles correspondants.
+      Les sujets du blog, regroupés comme mes compétences : des données à l’IA, puis à l’ingénierie.
     </p>
-    {cats.length > 0 ? (
-      <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cats.map((c) => (
-          <CategoryCard category={c} />
-        ))}
-      </ul>
+    {groups.length > 0 ? (
+      groups.map((g, i) => (
+        <section class="mt-12" aria-labelledby={`g-${i}`}>
+          <h2 id={`g-${i}`} class="h-section mb-5">
+            <span class="num mr-3">{String(i + 1).padStart(2, '0')}</span>
+            {g.name}
+          </h2>
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {g.items.map((c) => (
+              <CategoryCard category={c} />
+            ))}
+          </ul>
+        </section>
+      ))
     ) : (
       <p class="text-muted mt-8">Aucune thématique pour le moment.</p>
     )}

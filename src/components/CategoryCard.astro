@@ -10,16 +10,18 @@ const { category: c } = Astro.props;
 ---
 
 <li class="card" style={`--c: var(${c.color})`}>
-  <span style="color: var(--c)">
-    <Icon svg={c.icon} class="size-7" />
-  </span>
+  <div class="flex items-center justify-between">
+    <span class="card-icon">
+      <Icon svg={c.icon} class="size-6" />
+    </span>
+    <span class="num">
+      {c.count} article{c.count > 1 ? 's' : ''}
+    </span>
+  </div>
   <h3 class="text-xl">
     <a class="card-link" href={href(`/thematiques/${c.slug}/`)}>
       {c.label}
     </a>
   </h3>
   <p class="text-muted text-[0.9375rem]">{c.description}</p>
-  <p class="text-muted mt-auto text-sm font-medium">
-    {c.count} article{c.count > 1 ? 's' : ''}
-  </p>
 </li>

@@ -1,21 +1,75 @@
 ---
 title: "Pipeline CI/CD minimal avec GitHub Actions"
-description: "Un pipeline de CI/CD complet en moins de quarante lignes : installation, lint, tests, build, puis déploiement automatique depuis la branche main."
+description: "Un pipeline de CI/CD complet avec GitHub Actions : lint, tests, build, cache, permissions minimales, puis déploiement automatique depuis la branche main."
 pubDate: 2026-11-27
+updatedDate: 2026-12-09
 category: devops
 tags: [ci-cd, github-actions, tests, déploiement]
 draft: true
 ---
 
-Un bon pipeline commence petit. Voici un socle minimal, lisible en une minute, que l'on peut ensuite enrichir.
+Un bon pipeline commence petit. L'objectif de la **CI** (intégration continue) est de répondre vite à une question : « est-ce que ce changement casse quelque chose ? ». Celui de la **CD** (livraison ou déploiement continu) est de rendre la mise en production banale. Voici un socle lisible en une minute, que l'on enrichit ensuite.
 
-## Le workflow
+## Le principe
+
+```mermaid
+flowchart LR
+  A[Pull request] --> B[Lint]
+  B --> C[Tests]
+  C --> D[Build]
+  D --> E{Fusion sur main ?}
+  E -- oui --> F[Déploiement]
+  E -- non --> G[Retour au développeur]
+```
+
+Deux workflows séparés suffisent : l'un s'exécute sur chaque pull request et ne publie rien ; l'autre s'exécute sur `main` et déploie.
+
+## Le workflow de CI
 
 ```yaml title=".github/workflows/ci.yml"
 name: CI
 
 on:
   pull_request:
+
+permissions:
+  contents: read # lecture seule : le strict nécessaire
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true # annule l'exécution précédente de la même PR
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+```
+
+## Ce qu'il faut remarquer
+
+- **`permissions: contents: read`** : le jeton du workflow n'a que les droits utiles. Sans cette ligne, il peut en avoir beaucoup plus selon les réglages du dépôt.
+- **`cache: npm`** : les dépendances sont mises en cache, ce qui accélère nettement les exécutions suivantes.
+- **`node-version-file`** : la version de Node est définie à un seul endroit, dans le dépôt, et non dans chaque workflow.
+- **`npm ci`** plutôt que `npm install` : installation reproductible, strictement alignée sur le fichier de verrouillage.
+- **`concurrency`** : évite d'empiler des exécutions obsolètes quand on pousse plusieurs commits d'affilée.
+- **`timeout-minutes`** : un job bloqué ne consomme pas vos minutes indéfiniment.
+
+## Le workflow de déploiement
+
+```yaml title=".github/workflows/deploy.yml"
+name: Déploiement
+
+on:
   push:
     branches: [main]
 
@@ -32,24 +86,38 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm test
       - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # uniquement pour ce job
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
 ```
 
-## Ce qu'il faut remarquer
+Les droits d'écriture ne sont accordés qu'au job `deploy`. Une pull request ne peut donc jamais publier le site.
 
-- **`permissions: contents: read`** : le jeton du workflow n'a que les droits nécessaires.
-- **`cache: npm`** : les dépendances sont mises en cache, ce qui accélère les exécutions suivantes.
-- **`node-version-file`** : la version de Node est définie à un seul endroit, dans le dépôt.
-- **`npm ci`** plutôt que `npm install` : installation reproductible depuis le fichier de verrouillage.
+## Aller plus loin
 
-## Ajouter le déploiement
-
-Séparez le déploiement dans un second workflow déclenché uniquement sur `main`, avec des permissions dédiées. Ainsi, une pull request ne peut jamais publier le site.
+| Besoin                       | Solution                                                         |
+| ---------------------------- | ---------------------------------------------------------------- |
+| Tester plusieurs versions    | `strategy.matrix` (par exemple Node 20 et 22)                    |
+| Accélérer les builds         | Cache des dépendances et des artefacts de build                  |
+| Secrets de déploiement       | Secrets du dépôt, ou mieux : authentification OIDC sans clé longue durée |
+| Mises à jour automatiques    | Dependabot pour les dépendances et les actions                   |
+| Environnement de validation  | `environment` avec relecteurs requis avant la production         |
 
 ## Bonnes pratiques
 
-1. Échouer vite : lint et tests unitaires avant le build.
-2. Ne jamais mettre de secret dans le dépôt ; utiliser les secrets du dépôt ou l'authentification OIDC.
-3. Épingler les versions des actions, et laisser Dependabot les mettre à jour.
+1. **Échouer vite** : lint et tests unitaires avant le build, qui est plus long.
+2. **Ne jamais mettre de secret dans le dépôt**, ni dans les logs.
+3. **Épingler les versions des actions** (au moins par version majeure) et laisser Dependabot les mettre à jour.
+4. **Garder le pipeline court** : au-delà de dix minutes, on cesse de l'attendre.
+5. **Traiter un test instable comme un bug** : le désactiver sans le corriger sape la confiance dans toute la chaîne.

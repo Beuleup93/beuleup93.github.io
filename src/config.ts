@@ -54,6 +54,10 @@ export const analytics: {
   websiteId?: string;
 } = { provider: 'none' };
 
+/** Regroupements affichés dans la navigation et sur la page « Thématiques » (ordre d'affichage). */
+export const categoryGroups = ['Données', 'IA & science', 'Ingénierie', 'Pratique'] as const;
+export type CategoryGroup = (typeof categoryGroups)[number];
+
 export interface Category {
   /** Identifiant d'URL, utilisé dans le frontmatter (`category: ia`) */
   slug: string;
@@ -65,22 +69,55 @@ export interface Category {
   icon: string;
   /** Nom de la variable CSS de la palette (définie dans global.css, variantes claire et sombre) */
   color: string;
+  /** Regroupement d'affichage */
+  group: CategoryGroup;
 }
 
+/**
+ * Thématiques organisées d'après les compétences du CV : données (ingénierie, BI, santé),
+ * IA & science (data science, IA/NLP, agents), ingénierie (code, web, DevOps, sécurité), pratique.
+ */
 export const categories = [
   {
     slug: 'data',
-    label: 'Data',
-    description: 'Data engineering, qualité, modélisation, pipelines, SQL et analyse.',
+    label: 'Data engineering',
+    description: 'Pipelines, Spark et PySpark, dbt, Airflow, Foundry, qualité des données.',
     icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     color: '--cat-data',
+    group: 'Données',
+  },
+  {
+    slug: 'bi',
+    label: 'BI & modélisation',
+    description: 'Entrepôts, data lake et lakehouse, modélisation, SQL, Power BI et Talend.',
+    icon: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+    color: '--cat-bi',
+    group: 'Données',
+  },
+  {
+    slug: 'sante',
+    label: 'Données de santé',
+    description: 'Données cliniques, CDISC (SDTM, ADaM), pharmacocinétique, NONMEM et GxP.',
+    icon: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    color: '--cat-sante',
+    group: 'Données',
+  },
+  {
+    slug: 'data-science',
+    label: 'Data science',
+    description:
+      'Statistiques, apprentissage supervisé et non supervisé, analyse multidimensionnelle.',
+    icon: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+    color: '--cat-data-science',
+    group: 'IA & science',
   },
   {
     slug: 'ia',
-    label: 'IA',
-    description: 'Machine learning, deep learning, LLM, RAG et évaluation.',
+    label: 'IA & NLP',
+    description: 'Deep learning, NLP, plongements, LLM, RAG et évaluation.',
     icon: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
     color: '--cat-ia',
+    group: 'IA & science',
   },
   {
     slug: 'agents-ia',
@@ -88,29 +125,32 @@ export const categories = [
     description: 'Orchestration, LangGraph, outils, mémoire et systèmes multi-agents.',
     icon: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/><path d="M2 14h2M20 14h2"/>',
     color: '--cat-agents-ia',
-  },
-  {
-    slug: 'devops',
-    label: 'DevOps',
-    description:
-      'CI/CD, GitHub Actions, conteneurs, infrastructure as code, observabilité et cloud.',
-    icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z"/>',
-    color: '--cat-devops',
+    group: 'IA & science',
   },
   {
     slug: 'programmation',
     label: 'Programmation',
     description:
-      'Python, R, SQL, Java, TypeScript : langages, patterns et bonnes pratiques de code.',
+      'Python, R, SQL, Java, TypeScript : langages, idiomes et bonnes pratiques de code.',
     icon: '<path d="M4 17l6-6-6-6"/><path d="M12 19h8"/>',
     color: '--cat-programmation',
+    group: 'Ingénierie',
   },
   {
     slug: 'dev',
     label: 'Développement',
-    description: 'Langages, frameworks, architecture logicielle et bonnes pratiques.',
+    description: 'Applications web (Streamlit, Dash, Shiny, Angular), architecture et frameworks.',
     icon: '<path d="M8 8l-5 4 5 4"/><path d="M16 8l5 4-5 4"/><path d="M14 5l-4 14"/>',
     color: '--cat-dev',
+    group: 'Ingénierie',
+  },
+  {
+    slug: 'devops',
+    label: 'DevOps',
+    description: 'CI/CD, GitHub Actions, Docker, Kubernetes, Terraform, observabilité et cloud.',
+    icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.500z"/>',
+    color: '--cat-devops',
+    group: 'Ingénierie',
   },
   {
     slug: 'securite',
@@ -118,20 +158,23 @@ export const categories = [
     description: 'Sécurité applicative, gestion des secrets et conformité.',
     icon: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
     color: '--cat-securite',
+    group: 'Ingénierie',
   },
   {
     slug: 'outils',
     label: 'Outils & productivité',
-    description: 'Éditeurs, workflows et automatisation.',
+    description: 'Jupyter, éditeurs, Git, workflows et automatisation.',
     icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',
     color: '--cat-outils',
+    group: 'Pratique',
   },
   {
     slug: 'carriere',
     label: 'Carrière & apprentissage',
-    description: 'Parcours, retours d’expérience et ressources.',
+    description: 'Parcours, méthodes agiles, retours d’expérience et ressources.',
     icon: '<path d="M3 20h18"/><path d="M5 20v-5l4-4 3 3 7-7"/><path d="M15 7h4v4"/>',
     color: '--cat-carriere',
+    group: 'Pratique',
   },
 ] as const satisfies readonly Category[];
 

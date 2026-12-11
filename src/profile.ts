@@ -88,23 +88,43 @@ export const experiences: Experience[] = [
 ];
 
 export const skills: { group: string; items: string[] }[] = [
+  { group: 'Langages', items: ['Python', 'R', 'SQL', 'Java', 'TypeScript', 'XQuery'] },
   {
-    group: 'Données',
-    items: ['Python', 'R', 'SQL', 'PySpark', 'Palantir Foundry', 'dbt', 'Airflow', 'AWS Glue'],
+    group: 'Bases de données',
+    items: ['PostgreSQL', 'Oracle', 'SQL Server', 'MySQL', 'MongoDB', 'Snowflake'],
+  },
+  { group: 'Big data', items: ['Spark', 'PySpark', 'Hadoop', 'Databricks'] },
+  {
+    group: 'Data stack',
+    items: ['Palantir Foundry', 'dbt', 'Airflow', 'AWS Glue', 'Azure Data Factory'],
+  },
+  { group: 'BI', items: ['Entrepôts', 'Data lake', 'Lakehouse', 'Talend', 'Power BI'] },
+  {
+    group: 'Machine learning',
+    items: ['Supervisé', 'Non supervisé', 'Analyse multidimensionnelle'],
   },
   {
-    group: 'Plateformes',
-    items: ['Databricks', 'Azure Data Factory', 'Snowflake', 'PostgreSQL', 'SQL Server', 'MongoDB'],
+    group: 'Deep learning & NLP',
+    items: ['PyTorch', 'TensorFlow', 'SageMaker', 'Textract', 'Embeddings', 'GPT'],
   },
   {
-    group: 'IA & ML',
-    items: ['PyTorch', 'TensorFlow', 'NLP', 'AWS SageMaker', 'Textract', 'Embeddings'],
+    group: 'Web & restitution',
+    items: ['Streamlit', 'Dash', 'Shiny', 'Bokeh', 'Angular', 'Workshop'],
   },
   {
     group: 'DevOps',
     items: ['Docker', 'Kubernetes', 'GitLab CI/CD', 'Jenkins', 'Terraform', 'Ansible', 'Git'],
   },
-  { group: 'Restitution', items: ['Power BI', 'Streamlit', 'Dash', 'Shiny', 'Workshop'] },
+  { group: 'Méthodes', items: ['Agile Scrum', 'CRISP-DM'] },
+];
+
+/** Résumé affiché sur l'accueil. */
+export const stackSummary: { label: string; text: string }[] = [
+  { label: 'langages', text: 'Python, R, SQL, Java' },
+  { label: 'data', text: 'PySpark, dbt, Airflow, Foundry' },
+  { label: 'ia', text: 'PyTorch, NLP, SageMaker' },
+  { label: 'devops', text: 'Docker, Kubernetes, GitLab CI, Terraform' },
+  { label: 'en ce moment', text: 'données cliniques : CDISC, NONMEM' },
 ];
 
 export const education = [

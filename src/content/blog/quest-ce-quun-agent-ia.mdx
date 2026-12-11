@@ -1,7 +1,8 @@
 ---
 title: "Qu'est-ce qu'un agent IA ?"
-description: "Un agent IA ne se contente pas de répondre : il planifie, utilise des outils et s'adapte. Définition, boucle de fonctionnement et limites."
+description: "Un agent IA ne se contente pas de répondre : il planifie, utilise des outils et s'adapte. Définition, boucle de fonctionnement, exemple de code et limites."
 pubDate: 2026-11-20
+updatedDate: 2026-12-08
 category: agents-ia
 tags: [agents, llm, orchestration]
 draft: true
@@ -9,15 +10,23 @@ cover: ../../assets/blog/agent-cover.jpg
 coverAlt: "Réseau de nœuds reliés sur un dégradé bleu et violet, évoquant plusieurs composants qui coopèrent."
 ---
 
-Un **agent IA** est un système qui utilise un modèle de langage pour _décider_ de la suite des opérations, au lieu de suivre un script fixe. Il observe son environnement, choisit une action (souvent un appel d'outil), observe le résultat, puis recommence jusqu'à atteindre son objectif.
+Depuis deux ans, le mot « agent » est partout, parfois pour désigner un simple chatbot avec un prompt amélioré. Pour s'y retrouver, une définition de travail : un **agent IA** est un système où un modèle de langage _décide_ de la suite des opérations, au lieu de suivre un script fixe. Il observe son environnement, choisit une action (le plus souvent un appel d'outil), observe le résultat, puis recommence jusqu'à atteindre son objectif ou à s'arrêter.
 
 ## Chatbot, workflow, agent : quelle différence ?
 
-- Un **chatbot** répond à une question, sans agir.
-- Un **workflow** enchaîne des étapes décidées à l'avance, dont certaines appellent un LLM.
-- Un **agent** choisit lui-même les étapes et le moment de s'arrêter.
+- Un **chatbot** répond à une question, sans agir sur le monde.
+- Un **workflow** enchaîne des étapes décidées à l'avance, dont certaines appellent un LLM. Le chemin est écrit par le développeur.
+- Un **agent** choisit lui-même les étapes, leur ordre et le moment de s'arrêter.
 
-Plus l'autonomie augmente, plus le système est flexible, mais plus il devient difficile à tester et à borner.
+| Critère                | Chatbot        | Workflow augmenté par LLM    | Agent                          |
+| ---------------------- | -------------- | ---------------------------- | ------------------------------ |
+| Qui décide du chemin ? | L'utilisateur  | Le développeur               | Le modèle                      |
+| Appels d'outils        | Aucun          | Fixes, prévus à l'avance     | Dynamiques, selon le contexte  |
+| Prévisibilité          | Élevée         | Élevée                       | Faible à moyenne               |
+| Coût et latence        | Faibles        | Maîtrisés                    | Variables, parfois imprévisibles |
+| Cas d'usage typique    | FAQ, rédaction | Extraction, classification   | Enquête, recherche, support complexe |
+
+Plus l'autonomie augmente, plus le système est flexible, mais plus il devient difficile à tester, à borner et à expliquer.
 
 ## La boucle d'un agent
 
@@ -31,19 +40,62 @@ flowchart LR
   E -- oui --> F[Réponse finale]
 ```
 
-Cette boucle _raisonner → agir → observer_ est le cœur de la plupart des frameworks d'orchestration, comme LangGraph.
+Cette boucle _raisonner, agir, observer_ est le cœur de la plupart des frameworks d'orchestration, comme LangGraph. Le diagramme se lit ainsi : à chaque tour, le modèle reçoit l'objectif et l'historique, propose soit un appel d'outil, soit une réponse finale. Le programme exécute l'outil, ajoute le résultat à l'historique, et recommence.
+
+## Un agent minimal en Python
+
+Voici l'ossature, volontairement sans framework, pour que la mécanique soit visible. La fonction `call_llm` est à brancher sur le fournisseur de votre choix.
+
+```python
+import json
+
+TOOLS = {
+    "search_docs": lambda query: f"3 documents trouvés pour « {query} »",
+    "run_sql": lambda sql: "42 lignes retournées",
+}
+
+def run_agent(goal: str, call_llm, max_steps: int = 6) -> str:
+    history = [{"role": "user", "content": goal}]
+    for step in range(max_steps):  # garde-fou : budget d'étapes
+        reply = call_llm(history, tools=list(TOOLS))
+        if reply["type"] == "final":
+            return reply["content"]
+        name, args = reply["tool"], reply["arguments"]
+        if name not in TOOLS:  # ne jamais exécuter un outil inconnu
+            history.append({"role": "tool", "content": f"outil inconnu : {name}"})
+            continue
+        result = TOOLS[name](**args)
+        history.append({"role": "tool", "content": json.dumps({"tool": name, "result": result})})
+    return "Arrêt : budget d'étapes atteint sans réponse finale."
+```
+
+Trois détails comptent plus que le reste : le **budget d'étapes** (sans lui, une boucle peut tourner indéfiniment), la **liste blanche d'outils** (le modèle ne choisit que parmi ce que vous exposez) et le **journal** de chaque appel, indispensable pour déboguer.
 
 ## Les briques d'un agent
 
-1. **Un modèle** qui raisonne et décide.
-2. **Des outils** : recherche web, requêtes SQL, API internes, exécution de code.
-3. **Une mémoire** : l'historique de la conversation, et éventuellement un stockage à long terme.
-4. **Des garde-fous** : budget d'étapes, validation humaine, permissions limitées.
+1. **Un modèle** qui raisonne et décide. Sa fiabilité sur les appels d'outils compte davantage que sa taille.
+2. **Des outils** : recherche, requêtes SQL, API internes, exécution de code. Chaque outil doit avoir un nom clair, une description précise et des paramètres typés.
+3. **Une mémoire** : l'historique de la conversation (court terme) et, éventuellement, un stockage persistant de faits ou de préférences (long terme).
+4. **Des garde-fous** : budget d'étapes, validation humaine avant les actions irréversibles, permissions minimales.
+5. **De l'observabilité** : traces de chaque étape, coût en jetons, taux d'échec par outil.
 
 ## Quand éviter un agent
 
-Si le processus est connu et stable, un workflow classique est plus prévisible, moins cher et plus simple à déboguer. Réservez les agents aux tâches ouvertes, où le chemin ne peut pas être écrit à l'avance.
+Si le processus est connu et stable, un workflow classique est plus prévisible, moins cher et plus simple à déboguer. Posez-vous trois questions :
+
+- Le chemin peut-il s'écrire à l'avance ? Si oui, écrivez-le.
+- Une erreur peut-elle coûter cher ou être irréversible ? Si oui, ajoutez une validation humaine.
+- Saurez-vous mesurer la qualité des réponses ? Sans évaluation, vous ne saurez pas si une modification améliore ou dégrade l'agent.
+
+> Règle pratique : commencez par le système le plus simple qui résout le problème, et n'ajoutez de l'autonomie que lorsque la mesure montre qu'elle apporte quelque chose.
+
+## Les pièges les plus fréquents
+
+- **Boucles sans fin** : le modèle rappelle le même outil avec les mêmes arguments. Détectez les répétitions.
+- **Outils trop nombreux** : au-delà d'une dizaine, le choix se dégrade. Regroupez ou spécialisez.
+- **Contexte qui gonfle** : chaque observation s'ajoute à l'historique. Résumez ou tronquez les résultats volumineux.
+- **Absence d'évaluation** : un agent « qui a l'air de marcher » sur trois exemples ne dit rien de sa fiabilité.
 
 ## À retenir
 
-Un agent, c'est un LLM dans une boucle avec des outils. La difficulté n'est pas de le faire marcher une fois, mais de le rendre **fiable** : évaluations, traces et limites explicites sont indispensables.
+Un agent, c'est un LLM dans une boucle, avec des outils et des limites. La difficulté n'est pas de le faire marcher une fois, mais de le rendre **fiable** : jeu d'évaluation, traces et garde-fous explicites sont indispensables avant toute mise en production.

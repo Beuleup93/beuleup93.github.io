@@ -1,0 +1,94 @@
+---
+title: "CDISC : comprendre SDTM et ADaM en pratique"
+description: "SDTM et ADaM structurent les données des essais cliniques. Rôle de chaque standard, domaines courants, exemple de dérivation en R et préparation d'un jeu PK pour NONMEM."
+pubDate: 2026-12-09
+category: sante
+tags: [cdisc, sdtm, adam, nonmem, r]
+draft: true
+---
+
+Dans un essai clinique, les données arrivent de sources variées (système de saisie, laboratoires, appareils). Pour qu'elles soient exploitables, comparables d'un essai à l'autre et recevables par les autorités, l'industrie s'appuie sur les standards **CDISC**. Deux d'entre eux structurent le quotidien d'un data manager ou d'un programmeur statisticien : **SDTM** et **ADaM**.
+
+## Le circuit des données
+
+```mermaid
+flowchart LR
+  A[Données sources] --> B[SDTM : données tabulées]
+  B --> C[ADaM : données d'analyse]
+  C --> D[Tableaux, listes et figures]
+  B --> E[Jeu PK/PD pour NONMEM]
+```
+
+- **SDTM** (Study Data Tabulation Model) organise les données _collectées_ en domaines standards, sans les transformer pour l'analyse. C'est le « quoi, quand, chez qui ».
+- **ADaM** (Analysis Data Model) contient des jeux _dérivés_, prêts pour l'analyse statistique et traçables jusqu'au SDTM.
+
+## Les domaines SDTM les plus courants
+
+| Domaine | Contenu                          | Variables clés (exemples)                  |
+| ------- | -------------------------------- | ------------------------------------------ |
+| DM      | Démographie, une ligne par sujet | USUBJID, AGE, SEX, ARM                     |
+| AE      | Événements indésirables          | AETERM, AESTDTC, AESEV, AESER              |
+| LB      | Résultats de laboratoire         | LBTESTCD, LBORRES, LBSTRESN, LBDTC         |
+| VS      | Signes vitaux                    | VSTESTCD, VSSTRESN, VSDTC                  |
+| EX      | Exposition (doses reçues)        | EXTRT, EXDOSE, EXSTDTC, EXENDTC            |
+| PC      | Concentrations plasmatiques      | PCTESTCD, PCSTRESN, PCDTC, PCTPT           |
+
+La variable **USUBJID** identifie un sujet de façon unique dans toute l'étude : c'est la clé de jointure entre domaines.
+
+## Les jeux ADaM les plus courants
+
+| Jeu   | Rôle                                                                   |
+| ----- | ---------------------------------------------------------------------- |
+| ADSL  | Niveau sujet : population d'analyse, bras de traitement, dates clés    |
+| ADAE  | Événements indésirables enrichis (période, traitement en cours)        |
+| ADLB  | Laboratoire avec valeurs de base, variations par rapport à la baseline |
+| ADPC  | Concentrations pour les analyses pharmacocinétiques                    |
+
+## Exemple : dériver une variable en R
+
+Ajouter à ADSL la date de première dose, à partir du domaine EX du SDTM :
+
+```r
+library(dplyr)
+library(lubridate)
+
+first_dose <- ex |>
+  filter(!is.na(EXSTDTC), EXDOSE > 0) |>
+  group_by(USUBJID) |>
+  summarise(TRTSDT = min(as_date(EXSTDTC)), .groups = "drop")
+
+adsl <- dm |>
+  left_join(first_dose, by = "USUBJID") |>
+  mutate(SAFFL = if_else(!is.na(TRTSDT), "Y", "N"))  # population de tolérance
+```
+
+Deux principes se voient déjà : chaque variable dérivée a une **règle explicite** (ici : première dose strictement positive), et la jointure se fait sur la **clé du sujet**.
+
+## Du SDTM au jeu PK/PD pour NONMEM
+
+Pour la modélisation pharmacocinétique, NONMEM attend un fichier plat, une ligne par événement (dose ou observation) :
+
+| Colonne | Signification                                                |
+| ------- | ------------------------------------------------------------ |
+| ID      | Identifiant numérique du sujet                               |
+| TIME    | Temps depuis la première dose (en heures, par exemple)       |
+| AMT     | Quantité administrée (lignes de dose)                        |
+| DV      | Variable dépendante : concentration mesurée (lignes d'observation) |
+| EVID    | Type de ligne : 0 observation, 1 dose                        |
+| MDV     | 1 si la valeur de DV est manquante, 0 sinon                  |
+| CMT     | Compartiment concerné                                        |
+
+Le travail consiste surtout à empiler doses (EX) et concentrations (PC), calculer un temps cohérent, traiter les valeurs sous la limite de quantification et vérifier que chaque ligne est ordonnée par sujet puis par temps.
+
+## Le contexte GxP
+
+Dans un environnement réglementé, le code lui-même est un livrable : il doit être **versionné**, **relu**, **testé** et **traçable**. Quelques réflexes utiles :
+
+1. Un programme = une sortie, avec un en-tête indiquant l'objectif et les entrées.
+2. Des **contrôles automatiques** (nombre de sujets, doublons, valeurs hors plage) qui échouent bruyamment.
+3. Une **double programmation** ou une revue indépendante des dérivations critiques.
+4. Aucune modification manuelle des données : tout passe par du code rejouable.
+
+## À retenir
+
+SDTM décrit ce qui a été collecté, ADaM ce qui sera analysé, et la traçabilité entre les deux est le vrai produit. Le métier de data engineer et celui de programmeur clinique se rejoignent : des données propres, des règles explicites, des pipelines rejouables.

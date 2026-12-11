@@ -12,6 +12,8 @@ const paths = [
   '/articles/pipeline-cicd-minimal-github-actions/',
   '/articles/valider-la-qualite-des-donnees-avant-ingestion/',
   '/articles/quest-ce-quun-agent-ia/',
+  '/articles/cdisc-sdtm-adam-comprendre-les-bases/',
+  '/articles/python-ou-r-choisir-son-outil-data/',
 ];
 
 test.describe('Pas de défilement horizontal de la page', () => {

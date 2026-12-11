@@ -1,0 +1,73 @@
+---
+title: "Python ou R : choisir le bon outil pour la data"
+description: "Python et R ne s'opposent pas : chacun a son terrain. Comparaison concrète sur le même exemple, critères de choix et façon de les faire cohabiter."
+pubDate: 2026-12-06
+category: programmation
+tags: [python, r, pandas, tidyverse]
+draft: true
+---
+
+« Python ou R ? » revient dans toutes les équipes data. Après avoir utilisé les deux en production (des pipelines PySpark d'un côté, du traitement de données cliniques en R de l'autre), ma réponse tient en une phrase : **le bon outil est celui de l'écosystème où se trouve votre problème**.
+
+## Le même problème, dans les deux langages
+
+Calculer, par groupe de traitement, la moyenne et l'écart-type d'une mesure, en excluant les valeurs manquantes.
+
+```python
+import pandas as pd
+
+resume = (
+    df.dropna(subset=["valeur"])
+      .groupby("groupe", as_index=False)
+      .agg(moyenne=("valeur", "mean"), ecart_type=("valeur", "std"), n=("valeur", "size"))
+)
+```
+
+```r
+library(dplyr)
+
+resume <- df |>
+  filter(!is.na(valeur)) |>
+  group_by(groupe) |>
+  summarise(moyenne = mean(valeur), ecart_type = sd(valeur), n = n())
+```
+
+Les deux versions tiennent en quelques lignes et se lisent de haut en bas. L'écart n'est pas dans la syntaxe, mais dans ce qui se trouve **autour**.
+
+## Où chacun excelle
+
+| Domaine                          | Python                                   | R                                              |
+| -------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| Pipelines et ingénierie          | Très fort (PySpark, Airflow, dbt, API)   | Possible, peu courant                          |
+| Machine learning et deep learning | Référence (scikit-learn, PyTorch, TensorFlow) | Correct, moins de ressources                |
+| Statistiques et modèles classiques | Bon (statsmodels, SciPy)               | Référence (modèles mixtes, survie, packages publiés par les statisticiens) |
+| Visualisation exploratoire       | Bon (Matplotlib, Plotly, Altair)         | Excellent (ggplot2)                            |
+| Applications et tableaux de bord | Streamlit, Dash, FastAPI                 | Shiny                                          |
+| Environnements réglementés (pharma) | Progresse                             | Très répandu, bibliothèques de référence       |
+| Mise en production               | Simple (conteneurs, services)            | Possible, plus de précautions                  |
+
+## Comment choisir
+
+- **Votre code vit dans un pipeline ou un service ?** Python. L'écosystème d'orchestration, de tests et de déploiement est beaucoup plus riche.
+- **Votre travail est de l'analyse statistique soignée, avec des méthodes récentes ?** R, car la méthode est souvent publiée d'abord sous forme de package R.
+- **Votre équipe ou votre secteur a un standard ?** Suivez-le. Dans les études cliniques, par exemple, R est très présent.
+- **Vous construisez du deep learning ?** Python, sans hésiter.
+
+## Les faire cohabiter
+
+Plutôt que de trancher, on peut les articuler :
+
+1. **Via des formats ouverts** : Parquet ou CSV propres comme frontière entre un pipeline Python et une analyse R.
+2. **Via `reticulate`** (appeler Python depuis R) ou `rpy2` (l'inverse) pour des cas ponctuels.
+3. **Via Quarto** pour des rapports qui mêlent code R et Python dans un même document reproductible.
+
+## Les habitudes qui valent dans les deux
+
+- Des **fonctions courtes** et nommées, plutôt que des scripts de 400 lignes.
+- Des **environnements reproductibles** : `venv` ou `uv` et un fichier de dépendances en Python ; `renv` en R.
+- Des **tests** sur les transformations critiques (`pytest`, `testthat`).
+- Du **typage et des validations** aux frontières : schémas, contrôles de colonnes, messages d'erreur explicites.
+
+## À retenir
+
+Apprenez-en un à fond, lisez l'autre sans complexe. Un data engineer qui sait lire du R et un statisticien qui sait lire du Python ont déjà évité la moitié des malentendus d'une équipe.
