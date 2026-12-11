@@ -171,8 +171,18 @@ Tant que ces champs sont vides, la section n'apparaît pas (un message d'aide s'
 **Vie privée** : rien n'est chargé depuis giscus.app avant que le lecteur clique sur « Afficher les
 commentaires ». Le thème clair/sombre est suivi automatiquement.
 
-> **Notes en étoiles et compteur de vues** : un site statique ne peut pas stocker ces données ; elles
-> demandent un service d'écriture (par exemple un Cloudflare Worker avec KV). Ce n'est pas inclus ici.
+## Vues et notes en étoiles (Cloudflare Worker)
+
+Un site statique ne peut pas écrire de données : les vues et les notes passent par un petit Worker
+Cloudflare avec un espace KV, dans [`worker/`](worker/README.md) (gratuit, sans cookie ni IP stockée).
+
+1. Déployer le Worker en suivant `worker/README.md`.
+2. Renseigner l'URL obtenue dans `engagement.endpoint` de `src/config.ts`.
+
+Tant que `endpoint` est vide, aucune étoile ni compteur n'est affiché et aucune requête n'est faite.
+Chaque lecteur note une fois depuis son navigateur (il peut modifier sa note) ; la vue est comptée une
+fois par session. Ce n'est pas infalsifiable : sans compte utilisateur, un script peut renvoyer des
+requêtes. Les écritures sont limitées à l'origine du blog et validées côté serveur.
 
 ## Choix techniques
 

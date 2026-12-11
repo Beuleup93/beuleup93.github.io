@@ -1,0 +1,13 @@
+name = "zaleexplains-stats"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Origine(s) du site, séparées par des virgules (sans slash final).
+ALLOWED_ORIGINS = "https://beuleup93.github.io"
+
+# Créer l'espace avec : npx wrangler kv namespace create STATS
+# puis coller l'identifiant retourné ci-dessous.
+[[kv_namespaces]]
+binding = "STATS"
+id = "REMPLACER_PAR_L_ID_KV"

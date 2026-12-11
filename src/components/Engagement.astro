@@ -1,0 +1,51 @@
+---
+import { engagement, engagementEnabled } from '../config';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+
+{engagementEnabled && (
+  <section
+    class="border-line mt-16 flex max-w-[68ch] flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t pt-8"
+    aria-labelledby="engagement-title"
+    data-engagement
+    data-endpoint={engagement.endpoint}
+    data-slug={slug}
+  >
+    <div>
+      <h2 id="engagement-title" class="h-section">
+        Cet article vous a plu ?
+      </h2>
+      <p class="text-muted mt-1 text-sm" data-rating-summary aria-live="polite">
+        Chargement de la note…
+      </p>
+    </div>
+    <div class="flex flex-col items-start gap-1 sm:items-end">
+      <fieldset class="m-0 flex border-0 p-0" data-stars>
+        <legend class="sr-only">Votre note sur 5</legend>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label class="star relative cursor-pointer p-1">
+            <input
+              class="sr-only"
+              type="radio"
+              name="rating"
+              value={String(n)}
+              aria-label={`${n} étoile${n > 1 ? 's' : ''} sur 5`}
+            />
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+              <path
+                d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </label>
+        ))}
+      </fieldset>
+      <p class="text-muted font-mono text-xs" data-views aria-live="polite" />
+    </div>
+  </section>
+)}

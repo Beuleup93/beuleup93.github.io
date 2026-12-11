@@ -59,6 +59,16 @@ export const comments = {
 export const commentsEnabled = Boolean(comments.repo && comments.repoId && comments.categoryId);
 
 /**
+ * Vues et notes en étoiles : nécessitent le Worker du dossier `worker/` (voir son README).
+ * Tant que `endpoint` est vide, rien n'est affiché ni appelé.
+ */
+export const engagement = {
+  endpoint: '', // ex. 'https://zaleexplains-stats.moncompte.workers.dev'
+} as const;
+
+export const engagementEnabled = Boolean(engagement.endpoint);
+
+/**
  * Analytique respectueuse de la vie privée (optionnelle, désactivée par défaut).
  * Exemple Plausible : { provider: 'plausible', domain: 'monblog.fr', src: 'https://plausible.io/js/script.js' }
  * Exemple Umami     : { provider: 'umami', websiteId: '…', src: 'https://cloud.umami.is/script.js' }

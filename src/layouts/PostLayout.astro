@@ -7,6 +7,7 @@ import { absoluteUrl, href, tagSlug } from '../utils/url';
 import type { Post } from '../utils/posts';
 import CategoryBadge from '../components/CategoryBadge.astro';
 import Comments from '../components/Comments.astro';
+import Engagement from '../components/Engagement.astro';
 import RelatedPosts from '../components/RelatedPosts.astro';
 import Toc from '../components/Toc.astro';
 import BaseLayout from './BaseLayout.astro';
@@ -187,6 +188,7 @@ const jsonLd = [
       </nav>
     )}
 
+    <Engagement slug={post.id} />
     <Comments />
 
     <RelatedPosts posts={related} />
@@ -195,6 +197,7 @@ const jsonLd = [
   <script>
     import '../scripts/toc';
     import '../scripts/comments';
+    import '../scripts/engagement';
   </script>
   <script>
     import '../scripts/mermaid';

@@ -302,3 +302,8 @@ test.describe('Commentaires (Giscus)', () => {
     expect(requests.filter((u) => u.includes('giscus'))).toEqual([]);
   });
 });
+
+test('notes et vues : désactivées par défaut', async ({ page }) => {
+  await page.goto('/articles/quest-ce-quun-agent-ia/');
+  await expect(page.locator('[data-engagement]')).toHaveCount(0);
+});
