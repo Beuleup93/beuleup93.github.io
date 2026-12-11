@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+
+# Permissions minimales : lecture seule du dépôt
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc # version de Node fixée dans le dépôt
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint et formatage
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Vérification des types (astro check)
+        run: npm run check
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Installer Chromium pour Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests Playwright (375, 768, 1280 px)
+        run: npm test
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
