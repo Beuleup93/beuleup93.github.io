@@ -1,0 +1,40 @@
+---
+import { comments, commentsEnabled } from '../config';
+---
+
+{commentsEnabled ? (
+  <section
+    class="border-line mt-16 max-w-[68ch] border-t pt-8"
+    aria-labelledby="comments-title"
+    data-comments
+    data-repo={comments.repo}
+    data-repo-id={comments.repoId}
+    data-category={comments.category}
+    data-category-id={comments.categoryId}
+    data-reactions={comments.reactions ? '1' : '0'}
+  >
+    <h2 id="comments-title" class="h-section">
+      Commentaires
+    </h2>
+    <p class="text-muted mt-2 text-[0.9375rem]">
+      Une question, une correction, un retour d’expérience ? Les commentaires passent par GitHub
+      Discussions : il faut un compte GitHub pour écrire, et rien n’est chargé tant que vous ne le
+      demandez pas.
+    </p>
+    <button type="button" class="btn mt-5" data-comments-load>
+      Afficher les commentaires
+    </button>
+    <div class="mt-6" data-comments-host />
+    <noscript>
+      <p class="text-muted mt-4 text-sm">Les commentaires nécessitent JavaScript.</p>
+    </noscript>
+  </section>
+) : (
+  import.meta.env.DEV && (
+    <p class="border-line text-muted mt-16 max-w-[68ch] rounded-lg border border-dashed p-4 text-sm">
+      Commentaires non configurés (visible uniquement en développement). Renseignez{' '}
+      <code>comments</code> dans <code>src/config.ts</code> : voir le README, section « Commentaires
+      ».
+    </p>
+  )
+)}

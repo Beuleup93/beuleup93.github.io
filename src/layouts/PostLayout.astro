@@ -6,6 +6,7 @@ import { formatDate, isoDate, readingTime } from '../utils/format';
 import { absoluteUrl, href, tagSlug } from '../utils/url';
 import type { Post } from '../utils/posts';
 import CategoryBadge from '../components/CategoryBadge.astro';
+import Comments from '../components/Comments.astro';
 import RelatedPosts from '../components/RelatedPosts.astro';
 import Toc from '../components/Toc.astro';
 import BaseLayout from './BaseLayout.astro';
@@ -186,11 +187,14 @@ const jsonLd = [
       </nav>
     )}
 
+    <Comments />
+
     <RelatedPosts posts={related} />
   </div>
 
   <script>
     import '../scripts/toc';
+    import '../scripts/comments';
   </script>
   <script>
     import '../scripts/mermaid';

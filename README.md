@@ -140,6 +140,40 @@ build et tests Playwright. Les workflows n'ont que les permissions nécessaires,
    les enregistrements `A`/`AAAA` indiqués par la documentation GitHub Pages).
 4. **Settings → Pages → Custom domain**, puis cochez **Enforce HTTPS** une fois le certificat émis.
 
+## Commentaires et réactions (Giscus)
+
+Les commentaires reposent sur [Giscus](https://giscus.app) : chaque article correspond à une
+**Discussion GitHub** de votre dépôt. Gratuit, sans serveur, modération depuis GitHub
+(suppression, verrouillage, blocage d'utilisateurs). Les lecteurs écrivent avec leur compte GitHub et
+disposent aussi des réactions (👍, ❤️, 🚀…) sur l'article.
+
+Mise en place (une fois) :
+
+1. Dépôt **public** sur GitHub, puis **Settings → General → Features → Discussions** (cocher).
+2. Dans l'onglet **Discussions**, créer une catégorie « Commentaires » de type **Announcement**
+   (seuls vous et Giscus peuvent créer des fils, les lecteurs peuvent y répondre).
+3. Installer l'application [giscus](https://github.com/apps/giscus) sur le dépôt.
+4. Sur <https://giscus.app/fr>, saisir `utilisateur/depot` et choisir la catégorie : la page affiche
+   `data-repo-id` et `data-category-id`.
+5. Reporter ces valeurs dans `comments` de `src/config.ts` :
+
+```ts
+export const comments = {
+  repo: 'Beuleup93/mon-depot',
+  repoId: 'R_kg…',
+  category: 'Commentaires',
+  categoryId: 'DIC_kw…',
+  reactions: true,
+} as const;
+```
+
+Tant que ces champs sont vides, la section n'apparaît pas (un message d'aide s'affiche en développement).
+**Vie privée** : rien n'est chargé depuis giscus.app avant que le lecteur clique sur « Afficher les
+commentaires ». Le thème clair/sombre est suivi automatiquement.
+
+> **Notes en étoiles et compteur de vues** : un site statique ne peut pas stocker ces données ; elles
+> demandent un service d'écriture (par exemple un Cloudflare Worker avec KV). Ce n'est pas inclus ici.
+
 ## Choix techniques
 
 | Sujet     | Choix                                                                                                               |

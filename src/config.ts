@@ -43,6 +43,22 @@ export const socials: readonly { label: string; href: string; icon: 'github' | '
 ];
 
 /**
+ * Commentaires et réactions via Giscus (GitHub Discussions) : gratuit, aucun serveur à gérer,
+ * modération depuis GitHub. Les lecteurs se connectent avec leur compte GitHub.
+ * Désactivé tant que `repo`, `repoId` et `categoryId` sont vides — voir le README (« Commentaires »).
+ * Rien n'est chargé depuis giscus.app avant que le lecteur clique sur « Afficher les commentaires ».
+ */
+export const comments = {
+  repo: '', // « utilisateur/depot » public, avec les Discussions activées
+  repoId: '',
+  category: 'Commentaires',
+  categoryId: '',
+  reactions: true,
+} as const;
+
+export const commentsEnabled = Boolean(comments.repo && comments.repoId && comments.categoryId);
+
+/**
  * Analytique respectueuse de la vie privée (optionnelle, désactivée par défaut).
  * Exemple Plausible : { provider: 'plausible', domain: 'monblog.fr', src: 'https://plausible.io/js/script.js' }
  * Exemple Umami     : { provider: 'umami', websiteId: '…', src: 'https://cloud.umami.is/script.js' }

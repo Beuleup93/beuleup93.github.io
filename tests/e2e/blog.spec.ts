@@ -292,3 +292,13 @@ test.describe('SEO', () => {
     expect(ld2.some((j) => j['@type'] === 'BreadcrumbList')).toBe(true);
   });
 });
+
+test.describe('Commentaires (Giscus)', () => {
+  test('désactivés par défaut : aucune requête vers giscus.app', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.locator('[data-comments]')).toHaveCount(0);
+    expect(requests.filter((u) => u.includes('giscus'))).toEqual([]);
+  });
+});
