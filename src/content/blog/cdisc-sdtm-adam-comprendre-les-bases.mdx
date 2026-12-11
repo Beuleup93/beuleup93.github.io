@@ -8,6 +8,9 @@ tags: [cdisc, sdtm, adam, nonmem, r]
 draft: false
 ---
 
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import { pk, pkParams, nonmemRows } from '../../data/articles';
+
 Dans un essai clinique, les données arrivent de sources variées (système de saisie, laboratoires, appareils). Pour qu'elles soient exploitables, comparables d'un essai à l'autre et recevables par les autorités, l'industrie s'appuie sur les standards **CDISC**. Deux d'entre eux structurent le quotidien d'un data manager ou d'un programmeur statisticien : **SDTM** et **ADaM**.
 
 ## Le circuit des données
@@ -35,6 +38,42 @@ flowchart LR
 | PC      | Concentrations plasmatiques      | PCTESTCD, PCSTRESN, PCDTC, PCTPT           |
 
 La variable **USUBJID** identifie un sujet de façon unique dans toute l'étude : c'est la clé de jointure entre domaines.
+
+## Comment les domaines se relient
+
+Tous les domaines partagent la même clé, **USUBJID**. Les jointures se font toujours sur elle, ce qui rend le modèle simple à raisonner :
+
+```mermaid
+erDiagram
+  DM ||--o{ EX : "reçoit"
+  DM ||--o{ AE : "présente"
+  DM ||--o{ LB : "a des résultats"
+  DM ||--o{ VS : "a des mesures"
+  DM ||--o{ PC : "a des concentrations"
+  DM {
+    string USUBJID PK
+    int AGE
+    string SEX
+    string ARM
+  }
+  EX {
+    string USUBJID FK
+    float EXDOSE
+    string EXSTDTC
+  }
+  PC {
+    string USUBJID FK
+    float PCSTRESN
+    string PCDTC
+  }
+  AE {
+    string USUBJID FK
+    string AETERM
+    string AESEV
+  }
+```
+
+DM contient **une ligne par sujet** ; les autres domaines en contiennent plusieurs (une par dose, par prélèvement, par événement). Cette asymétrie explique la plupart des erreurs de jointure : joindre sans agréger multiplie les lignes.
 
 ## Les jeux ADaM les plus courants
 
@@ -80,6 +119,63 @@ Pour la modélisation pharmacocinétique, NONMEM attend un fichier plat, une lig
 | CMT     | Compartiment concerné                                        |
 
 Le travail consiste surtout à empiler doses (EX) et concentrations (PC), calculer un temps cohérent, traiter les valeurs sous la limite de quantification et vérifier que chaque ligne est ordonnée par sujet puis par temps.
+
+### À quoi ressemblent ces données : un profil de concentration
+
+Les lignes de PC (concentrations) et d'EX (doses) servent à tracer le **profil pharmacocinétique** d'un médicament : la concentration monte pendant l'absorption, atteint un maximum, puis décroît par élimination. Voici un exemple **simulé** avec un modèle à un compartiment et absorption d'ordre 1 (dose de {pkParams.dose} mg, demi-vie d'élimination d'environ {pkParams.tHalf.toFixed(1).replace('.', ',')} h).
+
+<MultiLineChart
+  title={`Avec une dose toutes les 12 h, la concentration s'accumule puis oscille ; le maximum d'une dose unique est de ${pk.cmax.toFixed(2).replace('.', ',')} mg/L`}
+  alt="Deux courbes de concentration en fonction du temps sur 72 heures : une dose unique donne un pic puis une décroissance, des doses répétées toutes les 12 heures donnent des pics de plus en plus hauts. Une ligne marque la limite de quantification."
+  labels={pk.labels}
+  series={[
+    { name: 'Dose unique', values: pk.single, color: 'grey' },
+    { name: 'Doses toutes les 12 h', values: pk.repeated, color: 'accent' },
+  ]}
+  min={0}
+  max={3}
+  step={0.5}
+  tickDigits={1}
+  digits={2}
+  threshold={{ value: pk.lloq, text: 'Limite de quantification : 0,1 mg/L', above: true }}
+  xHeader="Temps (h)"
+  unit="mg/L"
+  yLabel="Concentration (mg/L)"
+  labelEvery={12}
+  caption="Simulation : équation de Bateman avec ka = 1,2 /h, ke = 0,12 /h et V/F = 40 L. Les doses répétées sont obtenues par superposition."
+/>
+
+Ce profil explique plusieurs règles de programmation :
+
+- **Le temps se calcule depuis la première dose** (ou depuis chaque dose, selon l'analyse) : d'où la jointure EX et PC sur USUBJID, puis la différence entre PCDTC et EXSTDTC.
+- **Les concentrations sous la limite de quantification** (BLQ, sous la ligne en pointillés) ne sont pas des zéros : on conserve la mention d'origine et on applique la règle prévue au plan d'analyse (exclusion, remplacement par la moitié de la limite, ou méthode dédiée dans le modèle).
+- **L'accumulation** observée avec des doses répétées est ce que le modèle cherche à quantifier : elle dépend de la demi-vie et de l'intervalle entre doses.
+
+## Un jeu NONMEM concret
+
+Pour le sujet simulé ci-dessus, une dose de {pkParams.dose} mg puis six prélèvements donnent le fichier suivant. La ligne de dose porte AMT, les lignes d'observation portent DV :
+
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tableau défilable">
+<table>
+  <thead>
+    <tr><th>ID</th><th>TIME</th><th>AMT</th><th>DV</th><th>EVID</th><th>MDV</th></tr>
+  </thead>
+  <tbody>
+    {nonmemRows.map((r) => (
+      <tr>
+        <td>{r.id}</td>
+        <td>{String(r.time).replace('.', ',')}</td>
+        <td>{r.amt ?? '.'}</td>
+        <td>{r.dv === null ? '.' : String(r.dv).replace('.', ',')}</td>
+        <td>{r.evid}</td>
+        <td>{r.mdv}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+</div>
+
+Le point « . » est la convention NONMEM pour une valeur absente. Les contrôles utiles avant de lancer l'estimation : temps croissants par sujet, au moins une dose avant la première observation, aucune concentration négative, EVID et MDV cohérents.
 
 ## Le contexte GxP
 

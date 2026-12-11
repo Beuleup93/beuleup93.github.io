@@ -1,0 +1,83 @@
+---
+/** Barres horizontales groupées : deux séries comparées critère par critère (échelle de 0 à max). */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  series: [string, string];
+  rows: { label: string; values: [number, number] }[];
+  max?: number;
+  caption?: string;
+  /** Texte accolé aux valeurs (ex. « /5 »). */
+  suffix?: string;
+}
+const { title, alt, series, rows, max = 5, caption, suffix = '' } = Astro.props;
+
+const W = 480;
+const longest = Math.max(...rows.map((r) => r.label.length));
+const left = Math.min(180, Math.round(longest * 7 + 14));
+const right = 46;
+const top = 38;
+const BAR = 15;
+const GAP = 3;
+const ROW = BAR * 2 + GAP + 16;
+const H = top + rows.length * ROW;
+const px = (v: number) => ((W - left - right) * v) / max;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Critère', series[0], series[1]]}
+  rows={rows.map((r) => [
+    r.label,
+    `${fr(r.values[0], 1)}${suffix}`,
+    `${fr(r.values[1], 1)}${suffix}`,
+  ])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <rect class="ch-c1" x={left} y="8" width="14" height="14" rx="3" />
+    <text class="ch-text" x={left + 20} y="20">
+      {series[0]}
+    </text>
+    <rect class="ch-c2" x={left + 120} y="8" width="14" height="14" rx="3" />
+    <text class="ch-text" x={left + 140} y="20">
+      {series[1]}
+    </text>
+    <line class="ch-axis" x1={left} x2={left} y1={top - 4} y2={H - 4} />
+    {rows.map((r, i) => {
+      const y = top + i * ROW;
+      return (
+        <g>
+          <text class="ch-text" x={left - 10} y={y + BAR + 4} text-anchor="end">
+            {r.label}
+          </text>
+          <rect
+            class="ch-c1"
+            x={left}
+            y={y}
+            width={Math.max(2, px(r.values[0]))}
+            height={BAR}
+            rx="3"
+          />
+          <text class="ch-text ch-strong" x={left + px(r.values[0]) + 6} y={y + BAR - 3}>
+            {fr(r.values[0], 1)}
+          </text>
+          <rect
+            class="ch-c2"
+            x={left}
+            y={y + BAR + GAP}
+            width={Math.max(2, px(r.values[1]))}
+            height={BAR}
+            rx="3"
+          />
+          <text class="ch-text ch-strong" x={left + px(r.values[1]) + 6} y={y + BAR * 2 + GAP - 3}>
+            {fr(r.values[1], 1)}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+</ChartFrame>

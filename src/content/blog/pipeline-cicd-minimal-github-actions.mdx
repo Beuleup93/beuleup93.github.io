@@ -8,6 +8,9 @@ tags: [ci-cd, github-actions, tests, déploiement]
 draft: false
 ---
 
+import BarChart from '../../components/charts/BarChart.astro';
+import { cicd } from '../../data/articles';
+
 Un bon pipeline commence petit. L'objectif de la **CI** (intégration continue) est de répondre vite à une question : « est-ce que ce changement casse quelque chose ? ». Celui de la **CD** (livraison ou déploiement continu) est de rendre la mise en production banale. Voici un socle lisible en une minute, que l'on enrichit ensuite.
 
 ## Le principe
@@ -64,6 +67,90 @@ jobs:
 - **`concurrency`** : évite d'empiler des exécutions obsolètes quand on pousse plusieurs commits d'affilée.
 - **`timeout-minutes`** : un job bloqué ne consomme pas vos minutes indéfiniment.
 
+## Aller plus vite : cache et parallélisme
+
+Un pipeline lent est un pipeline que l'on contourne. Deux leviers donnent l'essentiel du gain : **ne pas refaire ce qui n'a pas changé** (cache) et **ne pas attendre ce qui est indépendant** (parallélisme).
+
+<BarChart
+  title={`Cache et jobs parallèles font passer le pipeline de ${cicd.rows[0].value.toFixed(1).replace('.', ',')} à ${cicd.rows[2].value.toFixed(1).replace('.', ',')} minutes`}
+  alt="Trois barres de durée en minutes : séquentiel sans cache, séquentiel avec cache, puis cache avec jobs en parallèle. La durée diminue à chaque étape."
+  data={cicd.rows}
+  sort={false}
+  unit="min"
+  digits={1}
+  highlight={['Cache + jobs en parallèle']}
+  valueHeader="Durée (min)"
+  caption={`Modèle illustratif : installation ${cicd.text.install} min sans cache (${cicd.text.installCache} min avec), lint ${cicd.text.lint} min, tests ${cicd.text.tests} min, build ${cicd.text.build} min. En parallèle, la durée est celle du job le plus long, après l'installation.`}
+/>
+
+Le même pipeline, réorganisé : l'installation est faite une fois, puis lint, tests et build partent en même temps.
+
+```mermaid
+flowchart LR
+  I[Installer + cache] --> L[Lint]
+  I --> T[Tests]
+  I --> B[Build]
+  L --> G{Tout est vert ?}
+  T --> G
+  B --> G
+  G -- oui --> M[Fusion autorisée]
+  G -- non --> X[Fusion bloquée]
+```
+
+En GitHub Actions, chaque job tourne sur sa propre machine et démarre en parallèle par défaut ; `needs` exprime les dépendances. Pour partager le résultat d'un job avec les suivants, on utilise des **artefacts** :
+
+```yaml
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci && npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci && npm test
+
+  build:
+    needs: [lint, test] # ne démarre que si les deux sont verts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci && npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+```
+
+## Tester plusieurs versions : la matrice
+
+Une bibliothèque ou un outil doit souvent fonctionner sur plusieurs versions. La **matrice** génère un job par combinaison, sans dupliquer le workflow :
+
+```yaml
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false # les autres combinaisons continuent si l'une échoue
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}", cache: npm }
+      - run: npm ci && npm test
+```
+
+Ce fichier produit quatre jobs (2 systèmes × 2 versions). Attention au coût : le nombre de jobs est le **produit** des dimensions de la matrice.
+
 ## Le workflow de déploiement
 
 ```yaml title=".github/workflows/deploy.yml"
@@ -103,6 +190,52 @@ jobs:
 ```
 
 Les droits d'écriture ne sont accordés qu'au job `deploy`. Une pull request ne peut donc jamais publier le site.
+
+## Déployer sans clé secrète : OIDC
+
+Le déploiement vers un cloud (AWS, Azure, GCP) demande traditionnellement une **clé d'accès longue durée** stockée comme secret : si elle fuit, elle reste valable jusqu'à sa rotation. L'authentification **OIDC** supprime ce risque : GitHub prouve l'identité du workflow, et le cloud délivre un jeton **temporaire**.
+
+```mermaid
+sequenceDiagram
+  participant W as Workflow GitHub
+  participant G as Fournisseur OIDC de GitHub
+  participant C as Cloud (ex. AWS STS)
+  W->>G: Demande un jeton d'identité
+  G-->>W: Jeton signé (dépôt, branche, environnement)
+  W->>C: Échange le jeton contre des droits temporaires
+  C->>C: Vérifie la signature et la condition de confiance
+  C-->>W: Identifiants valables quelques minutes
+  W->>C: Déploie avec ces droits
+```
+
+```yaml
+permissions:
+  id-token: write # autorise le workflow à demander le jeton
+  contents: read
+
+steps:
+  - uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/deploy-site
+      aws-region: eu-west-3
+```
+
+La sécurité repose sur la **politique de confiance du rôle** côté cloud : elle doit limiter l'accès à _ce_ dépôt et à _cette_ branche (ou cet environnement), jamais à tout GitHub. Les notions de rôle, de politique de confiance et de conditions sont détaillées dans l'article sur [les accès AWS (IAM)](/articles/iam-aws-comprendre-et-securiser-les-acces/).
+
+## Protéger la production
+
+Automatiser n'oblige pas à tout laisser partir sans contrôle. Les **environnements** GitHub permettent de poser des garde-fous sans écrire de logique :
+
+- des **relecteurs requis** : le job `deploy` attend une approbation humaine ;
+- des **secrets propres à l'environnement** : ceux de production ne sont pas lisibles depuis une pull request ;
+- des **règles de branche** : seule `main` peut déployer ;
+- un **historique de déploiements** consultable, utile pour savoir quelle version tourne et revenir en arrière.
+
+Le **retour arrière** doit être pensé avant d'en avoir besoin : redéployer le commit précédent doit être une action de quelques minutes, pas un chantier. Si c'est le cas, le déploiement est devenu banal, et c'est le but.
+
+## Mesurer la santé du pipeline
+
+Un pipeline se pilote comme le reste, avec quelques indicateurs simples : **durée médiane** (objectif : sous dix minutes), **taux d'échecs non liés au code** (tests instables, réseau), **fréquence de déploiement** et **temps de retour arrière**. Si le premier grimpe ou le deuxième dépasse quelques pour cent, la confiance s'érode et les contournements commencent.
 
 ## Aller plus loin
 

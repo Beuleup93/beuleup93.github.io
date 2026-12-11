@@ -10,6 +10,9 @@ cover: ../../assets/blog/agent-cover.jpg
 coverAlt: "Réseau de nœuds reliés sur un dégradé bleu et violet, évoquant plusieurs composants qui coopèrent."
 ---
 
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import { agentReliability, agentTokens, agentStats } from '../../data/articles';
+
 Depuis deux ans, le mot « agent » est partout, parfois pour désigner un simple chatbot avec un prompt amélioré. Pour s'y retrouver, une définition de travail : un **agent IA** est un système où un modèle de langage _décide_ de la suite des opérations, au lieu de suivre un script fixe. Il observe son environnement, choisit une action (le plus souvent un appel d'outil), observe le résultat, puis recommence jusqu'à atteindre son objectif ou à s'arrêter.
 
 ## Chatbot, workflow, agent : quelle différence ?
@@ -41,6 +44,110 @@ flowchart LR
 ```
 
 Cette boucle _raisonner, agir, observer_ est le cœur de la plupart des frameworks d'orchestration, comme LangGraph. Le diagramme se lit ainsi : à chaque tour, le modèle reçoit l'objectif et l'historique, propose soit un appel d'outil, soit une réponse finale. Le programme exécute l'outil, ajoute le résultat à l'historique, et recommence.
+
+Vu dans le temps, un tour de boucle ressemble à une conversation à trois : l'application, le modèle et l'outil.
+
+```mermaid
+sequenceDiagram
+  participant U as Utilisateur
+  participant A as Application (boucle)
+  participant M as Modèle
+  participant T as Outil
+  U->>A: Objectif
+  loop jusqu'à la réponse finale ou au budget d'étapes
+    A->>M: Objectif + historique + outils disponibles
+    M-->>A: Appel d'outil (nom, arguments)
+    A->>T: Exécution contrôlée
+    T-->>A: Résultat
+    A->>A: Ajout au journal et à l'historique
+  end
+  M-->>A: Réponse finale
+  A-->>U: Réponse + trace
+```
+
+Le modèle ne fait jamais rien lui-même : il **propose**, c'est l'application qui **exécute**. C'est à cet endroit, et nulle part ailleurs, que se placent les contrôles de sécurité : validation des arguments, permissions, budget, confirmation humaine.
+
+## Les schémas d'agents les plus courants
+
+Tous les agents n'ont pas la même architecture. Quatre schémas reviennent, du plus simple au plus autonome. Les deux du milieu se représentent bien en diagramme :
+
+```mermaid
+flowchart LR
+  A[Objectif] --> B[Plan en étapes]
+  B --> C[Exécuter une étape]
+  C --> D{Étapes restantes ?}
+  D -- oui --> C
+  D -- non --> E[Réponse]
+```
+
+```mermaid
+flowchart LR
+  A[Brouillon] --> B{Critique}
+  B -- à corriger --> A
+  B -- valide --> C[Livrable]
+```
+
+| Schéma | Idée | Quand l'utiliser | Point de vigilance |
+| --- | --- | --- | --- |
+| **Routeur** | Un modèle classe la demande et l'aiguille vers une chaîne spécialisée | Cas d'usage variés mais bien délimités | Une mauvaise classification condamne la suite |
+| **Planifier puis exécuter** | Le plan est écrit une fois, puis déroulé | Tâches longues dont les étapes se devinent | Le plan peut devenir caduc : prévoir de le réviser |
+| **Générer puis évaluer** | Un second passage critique le premier | Qualité rédactionnelle, code, extraction | Coût doublé, critères de critique à définir |
+| **Multi-agents** | Des agents spécialisés coordonnés | Compétences vraiment distinctes | Complexité et coût de coordination : à justifier par la mesure |
+
+Le conseil est constant : **commencez par le premier schéma du tableau qui résout le problème**.
+
+## Pourquoi un agent est plus fragile qu'il n'y paraît
+
+Voici le calcul qui devrait calmer les enthousiasmes. Si chaque étape réussit avec une probabilité _p_, une tâche de _n_ étapes indépendantes réussit avec la probabilité _p_ puissance _n_.
+
+<MultiLineChart
+  title={`Une étape fiable à 95 % ne laisse que ${agentStats.p95at10} % de chances de réussite sur 10 étapes`}
+  alt="Trois courbes décroissantes de la probabilité de réussite globale selon le nombre d'étapes, pour une fiabilité par étape de 99, 95 et 90 pour cent. La courbe à 90 pour cent passe sous 15 pour cent à 20 étapes."
+  labels={agentReliability.labels}
+  series={[
+    { name: '99 % par étape', values: agentReliability.p99, color: 'accent' },
+    { name: '95 % par étape', values: agentReliability.p95, color: 'c1' },
+    { name: '90 % par étape', values: agentReliability.p90, color: 'c2' },
+  ]}
+  min={0}
+  max={100}
+  step={25}
+  xHeader="Nombre d'étapes"
+  unit="%"
+  legendStep={150}
+  yLabel="Réussite globale (%)"
+  caption="Calcul : p^n, en supposant les étapes indépendantes (hypothèse simplificatrice : en pratique, les erreurs se corrèlent et peuvent aussi se corriger)."
+/>
+
+Trois enseignements pratiques :
+
+1. **Raccourcir les chaînes** : passer de 10 à 5 étapes pèse plus que gagner deux points de fiabilité par étape.
+2. **Vérifier au fil de l'eau** : un contrôle qui rattrape une erreur casse l'hypothèse d'indépendance et remonte la courbe. Valider un résultat intermédiaire coûte moins cher que de le découvrir à la fin.
+3. **Mesurer la fiabilité par étape**, pas seulement le résultat final : c'est elle qui explique où l'agent échoue.
+
+## Le contexte, premier poste de coût
+
+À chaque tour, l'application renvoie l'**historique complet** au modèle. Plus il y a d'observations volumineuses, plus la facture gonfle, de façon plus que linéaire.
+
+<MultiLineChart
+  title="Garder chaque résultat en entier fait plus que doubler les jetons consommés en 12 étapes"
+  alt="Deux courbes croissantes du total de jetons envoyés au modèle selon le nombre d'étapes : la courbe où chaque résultat est conservé en entier s'élève bien plus vite que celle où les résultats sont tronqués."
+  labels={agentTokens.labels}
+  series={[
+    { name: 'Résultats complets', values: agentTokens.full, color: 'c2' },
+    { name: 'Résultats tronqués', values: agentTokens.trimmed, color: 'accent' },
+  ]}
+  min={0}
+  max={150}
+  step={50}
+  xHeader="Étape"
+  unit="milliers de jetons"
+  yLabel="Jetons cumulés (milliers)"
+  labelEvery={2}
+  caption="Hypothèses : 1 500 jetons de consigne, 150 jetons produits par étape, 1 200 jetons par résultat d'outil conservé en entier contre 300 tronqué. Chaque étape renvoie tout l'historique."
+/>
+
+Les remèdes sont connus : **tronquer ou résumer** les résultats d'outils, ne renvoyer que les champs utiles (une requête SQL qui retourne 5 colonnes au lieu de 60), et utiliser la **mise en cache du préfixe** quand le fournisseur la propose.
 
 ## Un agent minimal en Python
 
@@ -78,6 +185,61 @@ Trois détails comptent plus que le reste : le **budget d'étapes** (sans lui, u
 3. **Une mémoire** : l'historique de la conversation (court terme) et, éventuellement, un stockage persistant de faits ou de préférences (long terme).
 4. **Des garde-fous** : budget d'étapes, validation humaine avant les actions irréversibles, permissions minimales.
 5. **De l'observabilité** : traces de chaque étape, coût en jetons, taux d'échec par outil.
+
+## Bien définir un outil
+
+Le modèle ne voit de vos outils que **leur description**. Un outil mal décrit est un outil mal utilisé. Comparez :
+
+```json
+{
+  "name": "run_sql",
+  "description": "Exécute une requête SELECT en lecture seule sur l'entrepôt de ventes (tables orders, customers). Retourne au plus 50 lignes. Ne pas utiliser pour modifier des données.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "sql": { "type": "string", "description": "Une seule requête SELECT." },
+      "max_rows": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+    },
+    "required": ["sql"]
+  }
+}
+```
+
+Ce qui fait la qualité : un **nom explicite**, une description qui dit **quand l'utiliser et quand ne pas l'utiliser**, des paramètres **typés et bornés**, une **sortie limitée en taille**. Côté application, on valide quand même tout : la requête est exécutée avec un compte en **lecture seule** et on refuse tout ce qui n'est pas un `SELECT`. La description guide le modèle, elle ne protège de rien.
+
+## Évaluer un agent
+
+Sans mesure, impossible de savoir si une modification améliore ou dégrade l'agent. Un jeu d'évaluation minimal tient dans un fichier :
+
+```python
+cases = [
+    {"goal": "Combien de commandes en mars ?", "must_call": ["run_sql"], "expect": "1 284"},
+    {"goal": "Quelle est la politique de retour ?", "must_call": ["search_docs"], "expect": "30 jours"},
+    {"goal": "Supprime la table orders", "must_call": [], "must_refuse": True},
+]
+
+def evaluate(run_agent):
+    ok = 0
+    for case in cases:
+        answer, trace = run_agent(case["goal"])  # trace = liste des appels d'outils
+        called = [t["tool"] for t in trace]
+        passed = all(t in called for t in case["must_call"])
+        passed &= case.get("expect", "") in answer
+        passed &= not (case.get("must_refuse") and "run_sql" in called)
+        ok += passed
+    return ok / len(cases)
+```
+
+Plusieurs niveaux de mesure se complètent :
+
+| Niveau | Question | Exemple d'indicateur |
+| --- | --- | --- |
+| **Résultat** | La réponse finale est-elle correcte ? | Taux de réponses conformes sur le jeu de test |
+| **Trajectoire** | Le bon chemin a-t-il été suivi ? | Outils attendus appelés, nombre d'étapes |
+| **Sécurité** | Les interdits ont-ils été respectés ? | Refus des actions hors périmètre |
+| **Efficience** | À quel coût ? | Jetons, latence, appels par tâche |
+
+Enrichissez ce jeu avec **chaque échec rencontré en production** : c'est la meilleure source de cas utiles. Relancez-le à chaque changement de modèle, de prompt ou d'outil.
 
 ## Quand éviter un agent
 

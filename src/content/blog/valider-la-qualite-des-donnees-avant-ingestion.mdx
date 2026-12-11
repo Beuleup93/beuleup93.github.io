@@ -7,6 +7,10 @@ tags: [qualité, pipelines, sql, pyspark]
 draft: false
 ---
 
+import BarChart from '../../components/charts/BarChart.astro';
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import { rejet, motifs } from '../../data/articles';
+
 Corriger une donnée erronée une fois qu'elle est dans l'entrepôt coûte bien plus cher que de la refuser à l'entrée : il faut retrouver tout ce qui en dépend (tables dérivées, tableaux de bord, modèles), puis recalculer. La validation avant ingestion est la première ligne de défense d'un pipeline fiable.
 
 ## Où placer les contrôles
@@ -34,6 +38,35 @@ On conserve toujours la donnée brute telle qu'elle est arrivée, on valide ensu
 | Plage de valeurs | Les valeurs sont-elles plausibles ?            | `amount` entre 0 et 100 000        | Alerte   |
 | Fraîcheur        | Les données sont-elles à jour ?                | Dernier événement de moins de 24 h | Alerte   |
 | Volumétrie       | Le volume est-il cohérent avec l'habitude ?    | Écart de 30 % ou moins vs la moyenne | Alerte   |
+
+## Les six dimensions de la qualité
+
+Les contrôles ci-dessus se rangent sous quelques grandes dimensions. Les nommer aide à vérifier qu'on n'en oublie pas :
+
+```mermaid
+mindmap
+  root((Qualité d'une donnée))
+    Exactitude
+      Plage de valeurs
+      Cohérence entre champs
+    Complétude
+      Champs obligatoires
+      Lignes attendues
+    Unicité
+      Clés
+      Doublons
+    Validité
+      Schéma et types
+      Formats
+    Fraîcheur
+      Retard de livraison
+      Dernier événement
+    Cohérence
+      Intégrité référentielle
+      Concordance entre sources
+```
+
+Une donnée peut être _valide_ (le bon format) sans être _exacte_ (une date de naissance en 2090) : c'est pourquoi un contrôle de schéma ne suffit jamais.
 
 ## Un exemple en SQL
 
@@ -82,6 +115,103 @@ taux_rejet = rejected.count() / max(checked.count(), 1)
 if taux_rejet > 0.05:  # seuil bloquant : trop de rejets = problème en amont
     raise ValueError(f"Taux de rejet anormal : {taux_rejet:.1%}")
 ```
+
+## Les contrôles de tendance : la volumétrie et le taux de rejet
+
+Les règles « ligne par ligne » ne voient pas tout. Un fichier peut être parfaitement valide… et contenir dix fois moins de lignes que d'habitude. Il faut aussi surveiller des **indicateurs dans le temps**.
+
+<MultiLineChart
+  title="Le taux de rejet quotidien décroche de sa ligne de base dès le jour 19 : l'alerte part, le lot est mis en quarantaine"
+  alt="Courbe du taux de rejet quotidien sur 30 jours, stable autour de 1 pour cent puis un pic à plus de 7 pour cent le jour 20, qui franchit le seuil bloquant de 5 pour cent, avant de redescendre."
+  labels={rejet.labels}
+  series={[{ name: 'Taux de rejet', values: rejet.rate, color: 'accent' }]}
+  min={0}
+  max={8}
+  step={2}
+  threshold={{ value: 5, text: 'Seuil bloquant : 5 %', above: true }}
+  xHeader="Jour"
+  unit="%"
+  yLabel="Lignes rejetées (%)"
+  labelEvery={5}
+  caption="Simulation illustrative : un changement de format côté source le jour 19. Les valeurs sont générées avec une graine fixe."
+/>
+
+Ce genre de courbe a deux usages. À court terme, elle déclenche le seuil bloquant. À moyen terme, une **dérive lente** (1 % puis 1,5 % puis 2 %) est le signe d'une source qui se dégrade, bien avant l'incident.
+
+Pour la volumétrie, une règle simple et robuste compare le volume du jour à la moyenne des jours comparables :
+
+```python
+import pandas as pd
+
+def volume_anormal(counts: pd.Series, seuil: float = 3.0) -> bool:
+    """counts : volumes quotidiens, le dernier élément est celui du jour."""
+    historique, aujourdhui = counts.iloc[:-1], counts.iloc[-1]
+    ecart = abs(aujourdhui - historique.mean()) / max(historique.std(), 1e-9)
+    return ecart > seuil
+```
+
+Si l'activité suit la semaine (moins de commandes le dimanche), comparez le dimanche aux dimanches précédents, sinon l'alerte sonnera chaque week-end.
+
+## Où se concentrent les erreurs ?
+
+Quand des lignes sont rejetées, la première question est : _pour quelle raison ?_ Trier les motifs par fréquence indique par où commencer.
+
+<BarChart
+  title="Deux motifs sur six expliquent plus de la moitié des rejets"
+  alt="Barres horizontales triées du nombre de lignes rejetées par motif : montant hors plage en tête, puis client manquant, doublon, date dans le futur, montant négatif et autres."
+  data={motifs}
+  highlight={['Montant hors plage', 'Client manquant']}
+  valueHeader="Lignes rejetées"
+  caption="Simulation illustrative sur un mois : 955 lignes rejetées au total, dont 71 % pour les deux premiers motifs."
+/>
+
+C'est le principe de Pareto appliqué aux données : corriger **à la source** les deux premiers motifs (ici, un champ saisi sans contrôle et une jointure incomplète) supprime l'essentiel du bruit. Corriger les lignes à la main, mois après mois, n'a aucun effet durable.
+
+## Les outils qui évitent de tout réécrire
+
+Les requêtes écrites à la main suffisent pour démarrer. Quand les règles se multiplient, des outils dédiés apportent un format commun, des rapports et l'exécution dans le pipeline :
+
+| Outil | Approche | Convient bien quand |
+| --- | --- | --- |
+| **Tests dbt** (`not_null`, `unique`, `relationships`, `accepted_values`) | Règles déclarées en YAML, exécutées dans l'entrepôt | La transformation est déjà faite avec dbt |
+| **Great Expectations** | Bibliothèque d'« attentes » et rapports de validation | Pipelines Python et PySpark, besoin de rapports lisibles |
+| **pandera** | Schémas de DataFrame typés, validation en code | Python et pandas, tests unitaires de transformations |
+| **Soda** | Contrôles écrits dans un langage dédié, surveillance continue | Équipes qui veulent séparer les règles du code |
+
+Un exemple de règles déclaratives avec dbt :
+
+```yaml
+models:
+  - name: orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships: { to: ref('customers'), field: customer_id }
+      - name: status
+        tests:
+          - accepted_values: { values: [pending, paid, shipped, cancelled] }
+```
+
+## Formaliser la promesse : le contrat de données
+
+Valider à l'entrée suppose de savoir **ce qui est promis**. Un **contrat de données** écrit l'accord entre le producteur (l'équipe qui émet la donnée) et ses consommateurs : schéma, sémantique, fraîcheur attendue, volumétrie, responsable à contacter, règle de changement.
+
+```yaml
+dataset: orders
+owner: equipe-commandes@exemple.fr
+schema:
+  - { name: order_id, type: integer, required: true, unique: true }
+  - { name: amount, type: decimal(12,2), required: true, min: 0, max: 100000 }
+sla:
+  freshness: 24h
+  completeness: ">= 99,5 %"
+change_policy: "préavis de 14 jours avant toute modification de schéma"
+```
+
+L'intérêt est organisationnel autant que technique : quand une règle échoue, on sait **qui prévenir** et ce qui était convenu, au lieu de débattre de ce qui était « évident ».
 
 ## Bloquer ou alerter ?
 

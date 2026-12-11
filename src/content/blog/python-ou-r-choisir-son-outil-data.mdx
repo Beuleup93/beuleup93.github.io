@@ -7,6 +7,9 @@ tags: [python, r, pandas, tidyverse]
 draft: false
 ---
 
+import GroupedBars from '../../components/charts/GroupedBars.astro';
+import { pythonR } from '../../data/articles';
+
 « Python ou R ? » revient dans toutes les équipes data. Après avoir utilisé les deux en production (des pipelines PySpark d'un côté, du traitement de données cliniques en R de l'autre), ma réponse tient en une phrase : **le bon outil est celui de l'écosystème où se trouve votre problème**.
 
 ## Le même problème, dans les deux langages
@@ -46,12 +49,73 @@ Les deux versions tiennent en quelques lignes et se lisent de haut en bas. L'éc
 | Environnements réglementés (pharma) | Progresse                             | Très répandu, bibliothèques de référence       |
 | Mise en production               | Simple (conteneurs, services)            | Possible, plus de précautions                  |
 
+Pour visualiser ces écarts, voici mon appréciation sur six critères. Elle est **personnelle et discutable** : elle reflète mon expérience en ingénierie des données et en pharma, pas une mesure.
+
+<GroupedBars
+  title="Python domine l'ingénierie et le ML, R reste la référence en statistique et en visualisation exploratoire"
+  alt="Barres groupées de 0 à 5 comparant Python et R sur six critères. Python obtient 5 sur les pipelines et le machine learning, R obtient 5 sur les statistiques avancées et la visualisation exploratoire."
+  series={['Python', 'R']}
+  rows={pythonR}
+  suffix=" /5"
+  caption="Appréciation de l'auteur, de 0 à 5. Elle dépend du contexte : un autre profil donnerait un autre classement."
+/>
+
+## Un second exemple : ajuster un modèle
+
+L'écart se voit mieux dès qu'on sort de la manipulation de tableaux. Une régression linéaire avec une variable catégorielle :
+
+```r
+modele <- lm(valeur ~ groupe + age, data = df)
+summary(modele)      # coefficients, erreurs-types, p-values, R² en un appel
+anova(modele)        # tableau d'analyse de la variance
+```
+
+```python
+import statsmodels.formula.api as smf
+
+modele = smf.ols("valeur ~ C(groupe) + age", data=df).fit()
+print(modele.summary())
+```
+
+Les deux donnent un résultat équivalent, et `statsmodels` a repris la notation « formule » de R. Mais dès que les méthodes se spécialisent (modèles mixtes non linéaires, analyse de survie avancée, méthodes bayésiennes de niche), la **première implémentation publiée par les statisticiens est presque toujours un package R**. À l'inverse, dès qu'il faut entraîner un réseau de neurones, servir une API ou orchestrer un pipeline, tout l'outillage est en Python.
+
+## Et la performance ?
+
+C'est la question qu'on pose souvent en premier, et la moins déterminante. Dans les deux langages, la vitesse vient du **calcul vectorisé** et de bibliothèques écrites en C, C++ ou Rust, pas du langage lui-même :
+
+| Besoin | Python | R |
+| --- | --- | --- |
+| Tableaux de taille moyenne | pandas, **Polars** (très rapide, multi-cœurs) | dplyr, **data.table** (très rapide) |
+| Données plus grandes que la mémoire | Polars en mode paresseux, DuckDB, PySpark | arrow, DuckDB, sparklyr |
+| Boucles lourdes | Numba, Cython | Rcpp |
+
+Une boucle écrite à la main est lente partout ; la même opération vectorisée est rapide partout. **DuckDB** et **Arrow** sont utilisables depuis les deux langages, ce qui rend le choix du langage presque indépendant de la taille des données.
+
 ## Comment choisir
 
 - **Votre code vit dans un pipeline ou un service ?** Python. L'écosystème d'orchestration, de tests et de déploiement est beaucoup plus riche.
 - **Votre travail est de l'analyse statistique soignée, avec des méthodes récentes ?** R, car la méthode est souvent publiée d'abord sous forme de package R.
 - **Votre équipe ou votre secteur a un standard ?** Suivez-le. Dans les études cliniques, par exemple, R est très présent.
 - **Vous construisez du deep learning ?** Python, sans hésiter.
+
+Pour décider, ce parcours résume les questions à se poser dans l'ordre :
+
+```mermaid
+flowchart TD
+  A[Quel est le livrable ?] --> B{Un service, un pipeline ou un modèle déployé ?}
+  B -- oui --> P[Python]
+  B -- non --> C{Une analyse statistique ou un rapport ?}
+  C -- oui --> D{Le secteur ou l'équipe impose un standard ?}
+  D -- oui --> E[Suivre le standard]
+  D -- non --> F{Méthode très spécialisée ?}
+  F -- oui --> R[R]
+  F -- non --> G[Celui que l'équipe maîtrise le mieux]
+  C -- non --> H{Du deep learning ?}
+  H -- oui --> P
+  H -- non --> G
+```
+
+Ce n'est pas un algorithme : si les deux conviennent, **le langage que votre équipe sait relire et maintenir** l'emporte toujours.
 
 ## Les faire cohabiter
 
@@ -60,6 +124,28 @@ Plutôt que de trancher, on peut les articuler :
 1. **Via des formats ouverts** : Parquet ou CSV propres comme frontière entre un pipeline Python et une analyse R.
 2. **Via `reticulate`** (appeler Python depuis R) ou `rpy2` (l'inverse) pour des cas ponctuels.
 3. **Via Quarto** pour des rapports qui mêlent code R et Python dans un même document reproductible.
+
+### Un exemple de frontière claire
+
+Dans un projet mixte, la frontière la plus saine est un **fichier de données typé**, pas une conversion d'objets en mémoire :
+
+```mermaid
+flowchart LR
+  A[Sources] --> B[Pipeline Python / PySpark]
+  B --> C[(Parquet : schéma typé)]
+  C --> D[Analyse statistique en R]
+  C --> E[Modèle ML en Python]
+  D --> F[Rapport Quarto]
+  E --> F
+```
+
+```r
+# Côté R : lecture directe du Parquet produit par le pipeline Python
+library(arrow)
+df <- read_parquet("data/clean/mesures.parquet")
+```
+
+Parquet conserve les types (dates, entiers, catégories) et la compression, ce qui évite les ambiguïtés d'un CSV (séparateur décimal, encodage, dates). Quarto, de son côté, exécute indifféremment des blocs Python et R dans un même document reproductible.
 
 ## Les habitudes qui valent dans les deux
 

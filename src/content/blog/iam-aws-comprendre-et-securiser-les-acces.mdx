@@ -169,6 +169,54 @@ aws sts get-caller-identity
 
 Cette commande affiche le compte, l'utilisateur ou le rôle courant. C'est le premier réflexe quand « ça marche chez moi mais pas dans le pipeline ».
 
+### Ce qui se passe quand on assume un rôle
+
+Assumer un rôle ne « donne » rien de permanent : le service **STS** vérifie la relation de confiance puis délivre des identifiants **temporaires**.
+
+```mermaid
+sequenceDiagram
+  participant P as Appelant (utilisateur, service, pipeline)
+  participant S as AWS STS
+  participant R as Rôle cible
+  participant X as Service AWS (ex. S3)
+  P->>S: AssumeRole(rôle cible)
+  S->>R: La relation de confiance autorise-t-elle cet appelant ?
+  R-->>S: Oui
+  S-->>P: Identifiants temporaires (clé, secret, jeton, expiration)
+  P->>X: Requête signée avec ces identifiants
+  X->>X: Évalue les politiques du rôle
+  X-->>P: Autorisé ou refusé
+```
+
+Les identifiants expirent (quinze minutes à quelques heures) : une fuite a donc une portée limitée dans le temps, contrairement à une clé d'accès longue durée. C'est la raison pour laquelle on préfère les rôles aux utilisateurs IAM avec clés, partout où c'est possible.
+
+### Déployer depuis GitHub Actions sans clé
+
+Un cas très courant : un pipeline qui déploie sur AWS. Plutôt que de stocker une clé secrète dans GitHub, on fait confiance à l'**identité OIDC** du workflow. La relation de confiance du rôle restreint précisément _quel dépôt et quelle branche_ peuvent l'endosser :
+
+```json title="trust-policy-github.json"
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:mon-organisation/mon-depot:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+La condition sur `sub` est **indispensable** : sans elle, n'importe quel dépôt GitHub pourrait tenter d'assumer le rôle. Le côté workflow est détaillé dans l'article sur [le pipeline CI/CD avec GitHub Actions](/articles/pipeline-cicd-minimal-github-actions/).
+
 ## Les conditions : la précision en plus
 
 Les conditions permettent de dire « oui, mais seulement si… ». Deux exemples très utiles.
@@ -255,6 +303,26 @@ Quand un appel est refusé, voici l'ordre de lecture :
 5. Les **conditions** (MFA, IP, région, chiffrement) sont-elles remplies ?
 
 Les nouveaux messages d'erreur indiquent d'ailleurs souvent le type de politique responsable du refus : lisez-les en entier avant de modifier quoi que ce soit.
+
+## Vérifier et surveiller en continu
+
+Écrire de bonnes politiques ne suffit pas : les droits dérivent avec le temps (projets terminés, personnes qui changent d'équipe). Trois outils d'AWS ferment la boucle :
+
+```mermaid
+flowchart LR
+  A[Politiques et rôles] --> B[CloudTrail : qui a fait quoi, quand]
+  B --> C[Access Analyzer : accès externes et droits inutilisés]
+  C --> D[Réduction des droits]
+  D --> A
+```
+
+| Outil | Ce qu'il apporte | Question à laquelle il répond |
+| --- | --- | --- |
+| **CloudTrail** | Journal des appels d'API | Qui a modifié cette politique, et quand ? |
+| **IAM Access Analyzer** | Détecte les ressources partagées à l'extérieur et les droits non utilisés | Ce bucket est-il exposé ? Ce rôle utilise-t-il vraiment ce qu'il peut faire ? |
+| **Dernier accès (access advisor)** | Date de dernière utilisation d'un service par une identité | Peut-on retirer ce droit sans rien casser ? |
+
+Une revue trimestrielle de ces trois vues, même courte, évite l'accumulation silencieuse de droits que plus personne ne comprend.
 
 ## À retenir
 

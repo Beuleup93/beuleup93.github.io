@@ -97,7 +97,7 @@ test.describe('Article', () => {
     await expect(page.getByText(/min de lecture/).first()).toBeVisible();
 
     if (isMobile(page) || page.viewportSize()!.width < 1280) {
-      await expect(page.locator('details summary')).toContainText('Sommaire');
+      await expect(page.locator('details summary', { hasText: 'Sommaire' })).toBeVisible();
     } else {
       await expect(page.getByRole('navigation', { name: 'Sommaire', exact: true })).toBeVisible();
     }
@@ -122,7 +122,7 @@ test.describe('Article', () => {
 
   test('diagramme Mermaid rendu à la demande', async ({ page }) => {
     await page.goto('/articles/quest-ce-quun-agent-ia/');
-    await expect(page.locator('.mermaid-block svg')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.mermaid-block svg').first()).toBeVisible({ timeout: 15_000 });
     await noHorizontalOverflow(page);
   });
 
@@ -189,6 +189,14 @@ test.describe('Thème', () => {
         '/thematiques/',
         '/a-propos/',
         '/articles/choisir-le-bon-graphique/',
+        '/articles/quest-ce-quun-agent-ia/',
+        '/articles/pipeline-cicd-minimal-github-actions/',
+        '/articles/valider-la-qualite-des-donnees-avant-ingestion/',
+        '/articles/python-ou-r-choisir-son-outil-data/',
+        '/articles/cdisc-sdtm-adam-comprendre-les-bases/',
+        '/articles/iam-aws-comprendre-et-securiser-les-acces/',
+        '/articles/reduction-de-dimension-acp-tsne-umap/',
+        '/articles/mlops-du-notebook-a-la-production/',
       ]) {
         await page.goto(path);
         const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
