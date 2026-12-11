@@ -10,4 +10,4 @@ ALLOWED_ORIGINS = "https://beuleup93.github.io"
 # puis coller l'identifiant retourné ci-dessous.
 [[kv_namespaces]]
 binding = "STATS"
-id = "REMPLACER_PAR_L_ID_KV"
+id = "b0b6dd8e267a4790b373b004d1b67337"

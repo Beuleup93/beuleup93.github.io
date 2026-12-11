@@ -303,7 +303,27 @@ test.describe('Commentaires (Giscus)', () => {
   });
 });
 
-test('notes et vues : désactivées par défaut', async ({ page }) => {
+test('notes et vues : affichage et envoi de la note (API simulée)', async ({ page }) => {
+  let rated: unknown;
+  await page.route('https://zaleexplains-stats.zaleexplains.workers.dev/**', async (route) => {
+    const r = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    if (r.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: { ...headers, 'access-control-allow-headers': 'content-type' },
+      });
+    }
+    if (r.url().endsWith('/rate')) rated = r.postDataJSON();
+    return route.fulfill({
+      headers,
+      body: JSON.stringify({ views: 1234, count: 7, average: 4.3 }),
+    });
+  });
   await page.goto('/articles/quest-ce-quun-agent-ia/');
-  await expect(page.locator('[data-engagement]')).toHaveCount(0);
+  await expect(page.locator('[data-views]')).toHaveText('1 234 vues');
+  await expect(page.locator('[data-rating-summary]')).toContainText('4,3 / 5');
+  await page.getByLabel('4 étoiles sur 5').check({ force: true });
+  await expect(page.locator('[data-rating-summary]')).toContainText('votre note : 4');
+  expect(rated).toMatchObject({ value: 4 });
 });

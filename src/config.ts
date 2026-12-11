@@ -63,7 +63,7 @@ export const commentsEnabled = Boolean(comments.repo && comments.repoId && comme
  * Tant que `endpoint` est vide, rien n'est affiché ni appelé.
  */
 export const engagement = {
-  endpoint: '', // ex. 'https://zaleexplains-stats.moncompte.workers.dev'
+  endpoint: 'https://zaleexplains-stats.zaleexplains.workers.dev', // ex. 'https://zaleexplains-stats.moncompte.workers.dev'
 } as const;
 
 export const engagementEnabled = Boolean(engagement.endpoint);
