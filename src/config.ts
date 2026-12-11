@@ -6,10 +6,10 @@
 
 export const site = {
   /** Nom affiché dans l'en-tête, les métadonnées et les flux RSS */
-  name: 'Carnet de Saliou',
+  name: 'ZaleExplains',
   /** Description par défaut (SEO, flux RSS) */
   description:
-    'Le carnet de Saliou Ndao, data engineer à Lyon : notes et retours d’expérience sur la data, l’IA, les agents IA et le DevOps.',
+    'ZaleExplains : la data, l’IA, les agents IA et le DevOps expliqués simplement, par Saliou Ndao, data engineer à Lyon.',
   /** Langue du site (attribut lang et locale des dates) */
   lang: 'fr',
   locale: 'fr-FR',
@@ -37,9 +37,9 @@ export const author = {
 } as const;
 
 /** Liens sociaux affichés dans le pied de page et la page « À propos ». Laisser vide pour masquer. */
-export const socials: readonly { label: string; href: string }[] = [
-  { label: 'GitHub', href: 'https://github.com/Beuleup93' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/saliou-ndao/' },
+export const socials: readonly { label: string; href: string; icon: 'github' | 'linkedin' }[] = [
+  { label: 'GitHub', href: 'https://github.com/Beuleup93', icon: 'github' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/saliou-ndao/', icon: 'linkedin' },
 ];
 
 /**
@@ -96,6 +96,14 @@ export const categories = [
       'CI/CD, GitHub Actions, conteneurs, infrastructure as code, observabilité et cloud.',
     icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z"/>',
     color: '--cat-devops',
+  },
+  {
+    slug: 'programmation',
+    label: 'Programmation',
+    description:
+      'Python, R, SQL, Java, TypeScript : langages, patterns et bonnes pratiques de code.',
+    icon: '<path d="M4 17l6-6-6-6"/><path d="M12 19h8"/>',
+    color: '--cat-programmation',
   },
   {
     slug: 'dev',

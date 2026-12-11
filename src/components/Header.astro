@@ -16,13 +16,22 @@ const links = [
 ];
 ---
 
-<header class="border-line bg-bg sticky top-0 z-40 border-b">
+<header class="border-line bg-bg/80 sticky top-0 z-40 border-b backdrop-blur-md">
   <div class="container-page flex min-h-16 flex-wrap items-center justify-between gap-x-3 lg:flex-nowrap">
     <a
       href={href('/')}
-      class="tap -ml-2 px-2 font-serif text-xl font-semibold tracking-tight no-underline"
+      class="tap -ml-2 gap-2.5 px-2 text-lg font-extrabold tracking-tight no-underline"
+      aria-label={`${site.name} — accueil`}
     >
-      {site.name}
+      <span
+        class="bg-[var(--btn)] text-[var(--on-btn)] grid size-8 place-items-center rounded-lg text-base font-black"
+        aria-hidden="true"
+      >
+        Z
+      </span>
+      <span aria-hidden="true">
+        Zale<span class="text-accent">Explains</span>
+      </span>
     </a>
 
     <div class="flex items-center gap-1 lg:order-last">

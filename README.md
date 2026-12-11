@@ -1,4 +1,4 @@
-# Carnet de Saliou
+# ZaleExplains
 
 Blog technique personnel en français (data, IA, agents IA, DevOps, technologie), construit avec
 **Astro 7**, **TypeScript strict**, **Tailwind CSS 4**, **MDX**, **Shiki** et **Pagefind**.
@@ -142,14 +142,14 @@ build et tests Playwright. Les workflows n'ont que les permissions nécessaires,
 
 ## Choix techniques
 
-| Sujet     | Choix                                                                                        |
-| --------- | -------------------------------------------------------------------------------------------- |
-| Markdown  | Sätteri (processeur par défaut d'Astro 7) avec un petit plugin hast maison                   |
-| Recherche | API JavaScript de Pagefind, interface sur mesure (accessible, filtre par thématique)         |
-| Mermaid   | Chargé à la demande côté client (évite d'embarquer un navigateur dans le build)              |
-| Police    | Pile système : zéro requête, zéro polices à charger                                          |
-| JS        | Uniquement : menu, thème, bouton Copier, TOC, recherche, Mermaid ; page lisible sans JS      |
-| Thème     | Script inline dans `<head>` : pas de flash ; suit `prefers-color-scheme` tant qu'aucun choix |
+| Sujet     | Choix                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| Markdown  | Sätteri (processeur par défaut d'Astro 7) avec un petit plugin hast maison                                          |
+| Recherche | API JavaScript de Pagefind, interface sur mesure (accessible, filtre par thématique)                                |
+| Mermaid   | Chargé à la demande côté client (évite d'embarquer un navigateur dans le build)                                     |
+| Police    | Pile système : zéro requête, zéro polices à charger                                                                 |
+| JS        | Uniquement : menu, thème, bouton Copier, TOC, recherche, Mermaid ; page lisible sans JS                             |
+| Thème     | Script inline dans `<head>` : pas de flash ; sombre par défaut (modifiable dans `BaseLayout.astro`), choix mémorisé |
 
 ## Qualité
 

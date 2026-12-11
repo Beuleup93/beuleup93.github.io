@@ -42,7 +42,7 @@ const { description = site.description, ...rest } = Astro.props;
         } catch {
           /* stockage indisponible */
         }
-        if (t !== 'light' && t !== 'dark') t = 'light'; // clair par défaut ; le choix manuel est mémorisé
+        if (t !== 'light' && t !== 'dark') t = 'dark'; // sombre par défaut ; le choix manuel est mémorisé
         root.dataset.theme = t;
       })();
     </script>

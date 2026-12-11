@@ -3,6 +3,7 @@ import { author, socials } from '../config';
 import { education, experiences, interests, languages, now, skills } from '../profile';
 import { absoluteUrl } from '../utils/url';
 import { href } from '../utils/url';
+import SocialIcon from '../components/SocialIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -22,18 +23,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   ]}
 >
   <div class="container-page pt-10 sm:pt-14">
-    <p class="text-accent mb-3 text-sm font-bold tracking-widest uppercase">À propos</p>
+    <p class="mb-3 kicker">À propos</p>
     <h1 class="h-display max-w-[18ch]">{author.name}</h1>
-    <p class="mt-4 max-w-[58ch] font-serif text-xl leading-relaxed">{author.bio}</p>
+    <p class="mt-4 max-w-[58ch] text-xl leading-relaxed">{author.bio}</p>
     <p class="text-muted mt-4 max-w-[58ch]">
       Entre l’ingénierie logicielle et la science des données, j’aime les systèmes qui tiennent dans
-      la durée : des pipelines testés, documentés, automatisés. Ce carnet me sert à fixer ce que
+      la durée : des pipelines testés, documentés, automatisés. ZaleExplains me sert à fixer ce que
       j’apprends en route.
     </p>
     <ul class="mt-6 flex flex-wrap gap-3">
       {socials.map((s) => (
         <li>
-          <a class="btn" href={s.href} rel="me noopener" target="_blank">
+          <a class="btn" href={s.href} rel="me noopener noreferrer" target="_blank">
+            <SocialIcon name={s.icon} />
             {s.label}
             <span class="sr-only"> (nouvel onglet)</span>
           </a>

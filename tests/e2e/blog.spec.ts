@@ -150,7 +150,7 @@ test.describe('Recherche', () => {
     const all = await results.count();
     expect(all).toBeGreaterThanOrEqual(2);
 
-    await page.getByText('DevOps', { exact: true }).last().click();
+    await page.locator('[data-filters]').getByText('DevOps', { exact: true }).click();
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText('Pipeline CI/CD');
   });
@@ -163,31 +163,58 @@ test.describe('Recherche', () => {
 
 test.describe('Thème', () => {
   test('bascule, mémorisation et absence de flash', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
     const html = page.locator('html');
+    const toggle = page.getByRole('button', { name: 'Thème sombre' });
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await page.getByRole('button', { name: 'Thème sombre' }).click();
-    await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByRole('button', { name: 'Thème sombre' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await page.reload();
-    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(html).toHaveAttribute('data-theme', 'light');
   });
 
-  test('clair par défaut, même si le système est en sombre', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+  test('sombre par défaut, même si le système est en clair', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
-  test('thème sombre : contrastes AA', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
-    await page.goto('/thematiques/');
-    const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
-    expect(res.violations).toEqual([]);
+  for (const theme of ['dark', 'light']) {
+    test(`thème ${theme} : contrastes AA`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+      for (const path of ['/', '/thematiques/', '/a-propos/']) {
+        await page.goto(path);
+        const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
+        expect(res.violations, `${path} (${theme})`).toEqual([]);
+      }
+    });
+  }
+});
+
+test.describe('Liens sociaux', () => {
+  test('LinkedIn et GitHub s’ouvrent dans un nouvel onglet vers les bonnes URL', async ({
+    page,
+    context,
+  }) => {
+    await context.route(/linkedin\.com|github\.com/, (r) =>
+      r.fulfill({ status: 200, contentType: 'text/html', body: '<title>ok</title>' }),
+    );
+    await page.goto('/a-propos/');
+    for (const [name, url] of [
+      ['LinkedIn', 'https://www.linkedin.com/in/saliou-ndao/'],
+      ['GitHub', 'https://github.com/Beuleup93'],
+    ] as const) {
+      const link = page
+        .getByRole('main')
+        .getByRole('link', { name: new RegExp(name) })
+        .first();
+      await expect(link).toHaveAttribute('href', url);
+      const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
+      expect(popup.url()).toBe(url);
+      await popup.close();
+    }
   });
 });
 

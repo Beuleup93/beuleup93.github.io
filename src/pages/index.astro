@@ -1,6 +1,6 @@
 ---
 import { author, site, socials } from '../config';
-import { now } from '../profile';
+import SocialIcon from '../components/SocialIcon.astro';
 import { absoluteUrl, href } from '../utils/url';
 import { getActiveCategories, getPosts } from '../utils/posts';
 import CategoryCard from '../components/CategoryCard.astro';
@@ -12,7 +12,7 @@ const latest = posts.slice(0, site.homeLatestCount);
 ---
 
 <BaseLayout
-  title={`${site.name} — data, IA, agents IA et DevOps`}
+  title={`${site.name} — la data, l’IA et le DevOps expliqués`}
   path="/"
   jsonLd={[
     {
@@ -25,67 +25,84 @@ const latest = posts.slice(0, site.homeLatestCount);
     },
   ]}
 >
-  <section class="container-page grid gap-10 pt-12 pb-4 sm:pt-20 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
-    <div>
-      <p class="text-accent mb-4 text-sm font-bold tracking-widest uppercase">
-        {author.location} · {author.role}
-      </p>
-      <h1 class="h-display">Salut, moi c’est Saliou.</h1>
-      <p class="mt-6 max-w-[56ch] font-serif text-xl leading-relaxed">
-        Je fais circuler et parler les données : des pipelines sur Palantir Foundry chez Airbus et
-        Stellantis, aux données cliniques chez Sanofi. Ici, je note ce que j’apprends sur la data,
-        l’IA, les agents et le DevOps.
-      </p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a class="btn btn-primary" href={href('/articles/')}>
-          Lire le carnet
-        </a>
-        <a class="btn" href={href('/a-propos/')}>
-          Mon parcours
-        </a>
+  <div class="hero">
+    <section class="container-page grid items-center gap-12 pt-14 pb-6 sm:pt-24 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-14">
+      <div>
+        <p class="kicker mb-5">
+          {author.location} · {author.role}
+        </p>
+        <h1 class="h-display">
+          La data, l’IA et le DevOps,
+          <span class="mark-neon">expliqués</span> simplement.
+        </h1>
+        <p class="text-muted mt-6 max-w-[54ch] text-lg leading-relaxed sm:text-xl">
+          Salut, moi c’est Saliou. Je construis des pipelines de données (Palantir Foundry chez
+          Airbus et Stellantis, données cliniques chez Sanofi) et j’écris ici ce que j’ai appris,
+          sans jargon inutile.
+        </p>
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a class="btn btn-primary" href={href('/articles/')}>
+            Lire les articles
+          </a>
+          <a class="btn" href={href('/a-propos/')}>
+            Mon parcours
+          </a>
+          {socials.map((s) => (
+            <a class="btn" href={s.href} rel="me noopener noreferrer" target="_blank">
+              <SocialIcon name={s.icon} />
+              {s.label}
+              <span class="sr-only"> (nouvel onglet)</span>
+            </a>
+          ))}
+        </div>
       </div>
-    </div>
-    <aside aria-label="En bref" class="border-fg self-start border-t-2 pt-4">
-      <dl class="grid gap-5 text-[0.9375rem]">
-        <div>
-          <dt class="text-muted text-xs font-bold tracking-widest uppercase">{now.label}</dt>
-          <dd class="mt-1">
-            <strong class="font-serif text-lg">{now.title}</strong>
-            <br />
-            {now.text}
-          </dd>
+
+      <div
+        class="id-card"
+        role="img"
+        aria-label="Fiche profil : Saliou Ndao, data engineer à Lyon. Stack : Python, PySpark, R, SQL, dbt, Airflow, Docker. En ce moment : données cliniques, CDISC, NONMEM."
+      >
+        <header aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <span class="ml-2">profil.yml</span>
+        </header>
+        <div class="body" aria-hidden="true">
+          <div>
+            <span class="k">nom</span>: <span class="s">"{author.name}"</span>
+          </div>
+          <div>
+            <span class="k">poste</span>: <span class="s">"{author.role}"</span>
+          </div>
+          <div>
+            <span class="k">ville</span>: <span class="s">"{author.location}"</span>
+          </div>
+          <div>
+            <span class="k">stack</span>:
+          </div>
+          <div class="pl-4">
+            - <span class="s">python, pyspark, r, sql</span>
+          </div>
+          <div class="pl-4">
+            - <span class="s">dbt, airflow, docker</span>
+          </div>
+          <div>
+            <span class="k">en_ce_moment</span>:
+          </div>
+          <div class="pl-4">
+            - <span class="s">données cliniques</span>
+          </div>
+          <div class="pl-4">
+            - <span class="s">CDISC, NONMEM</span>
+          </div>
+          <div>
+            <span class="c"># curieux de tout ce qui circule</span>
+          </div>
         </div>
-        <div>
-          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Avant</dt>
-          <dd class="mt-1">
-            Data engineering sur Foundry, TMA Java et CI/CD chez EDF, R&amp;D en NLP.
-          </dd>
-        </div>
-        <div>
-          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Formation</dt>
-          <dd class="mt-1">
-            Double master : génie informatique, et statistique &amp; science des données.
-          </dd>
-        </div>
-        <div>
-          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Ailleurs</dt>
-          <dd class="mt-1 flex flex-wrap gap-x-4">
-            {socials.map((s) => (
-              <a
-                class="tap underline underline-offset-4"
-                href={s.href}
-                rel="me noopener"
-                target="_blank"
-              >
-                {s.label}
-                <span class="sr-only"> (nouvel onglet)</span>
-              </a>
-            ))}
-          </dd>
-        </div>
-      </dl>
-    </aside>
-  </section>
+      </div>
+    </section>
+  </div>
 
   {cats.length > 0 && (
     <section class="container-page mt-16" aria-labelledby="cats-title">
@@ -119,7 +136,7 @@ const latest = posts.slice(0, site.homeLatestCount);
     {latest.length > 0 ? (
       <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {latest.map((p, i) => (
-          <PostCard post={p} eager={i < 3} />
+          <PostCard post={p} eager={i < 3} featured={i === 0 && latest.length % 3 === 2} />
         ))}
       </ul>
     ) : (
