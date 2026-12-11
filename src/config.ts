@@ -39,7 +39,7 @@ export const author = {
 /** Liens sociaux affichés dans le pied de page et la page « À propos ». Laisser vide pour masquer. */
 export const socials: readonly { label: string; href: string; icon: 'github' | 'linkedin' }[] = [
   { label: 'GitHub', href: 'https://github.com/Beuleup93', icon: 'github' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/saliou-ndao/', icon: 'linkedin' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/saliou-ndao', icon: 'linkedin' },
 ];
 
 /**

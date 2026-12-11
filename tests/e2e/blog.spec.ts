@@ -203,7 +203,7 @@ test.describe('Liens sociaux', () => {
     );
     await page.goto('/a-propos/');
     for (const [name, url] of [
-      ['LinkedIn', 'https://www.linkedin.com/in/saliou-ndao/'],
+      ['LinkedIn', 'https://www.linkedin.com/in/saliou-ndao'],
       ['GitHub', 'https://github.com/Beuleup93'],
     ] as const) {
       const link = page
