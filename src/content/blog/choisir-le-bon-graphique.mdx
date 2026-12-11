@@ -1,0 +1,131 @@
+---
+title: "Visualiser ses données : choisir le bon graphique"
+description: "Un bon graphique répond à une question précise. Arbre de décision, comparatif des types de graphiques, exemples en Python et en R, couleurs, accessibilité et erreurs courantes."
+pubDate: 2026-12-10
+category: visualisation
+tags: [dataviz, plotly, ggplot2, power-bi]
+draft: true
+---
+
+Un graphique n'est pas une décoration : c'est une **réponse visuelle à une question**. Avant de choisir entre un histogramme, une courbe ou un diagramme circulaire, la première étape consiste à formuler ce que le lecteur doit comprendre en cinq secondes. Cet article propose une méthode simple, des exemples en Python et en R, et une liste des erreurs que l'on retrouve partout.
+
+## Commencer par la question, pas par l'outil
+
+Chaque graphique répond à l'un de ces besoins :
+
+- **Comparer** des catégories (quelle région vend le plus ?).
+- **Suivre une évolution** dans le temps (le trafic augmente-t-il ?).
+- **Comprendre une distribution** (comment se répartissent les délais de livraison ?).
+- **Chercher une relation** entre deux mesures (le dosage influence-t-il la réponse ?).
+- **Montrer une composition** (quelle part représente chaque poste de coût ?).
+
+```mermaid
+flowchart TD
+  Q[Quelle est la question ?] --> A{Comparer des catégories ?}
+  A -- oui --> B[Barres horizontales triées]
+  A -- non --> C{Évolution dans le temps ?}
+  C -- oui --> D[Courbe ou aires]
+  C -- non --> E{Distribution d'une mesure ?}
+  E -- oui --> F[Histogramme ou boîte à moustaches]
+  E -- non --> G{Relation entre deux mesures ?}
+  G -- oui --> H[Nuage de points]
+  G -- non --> I[Part d'un tout : barres empilées ou treemap]
+```
+
+## Quel type de graphique pour quel besoin ?
+
+| Besoin                     | Bon choix                         | À éviter                                | Pourquoi                                         |
+| -------------------------- | --------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| Comparer des catégories    | Barres (horizontales si étiquettes longues) | Camembert à plus de 4 parts   | L'œil compare mal les angles, bien les longueurs |
+| Évolution dans le temps    | Courbe                            | Barres 3D                               | La continuité du temps se lit sur une ligne      |
+| Distribution               | Histogramme, boîte à moustaches, violon | Moyenne seule                     | La moyenne cache la forme et les valeurs extrêmes |
+| Relation entre deux mesures | Nuage de points                  | Deux courbes à axes différents superposées | Un second axe suggère des corrélations trompeuses |
+| Part d'un tout             | Barres empilées, treemap          | Camembert à nombreuses tranches         | Au-delà de quelques parts, la lecture devient impossible |
+| Tableau de bord d'indicateurs | Chiffres clés et mini-courbes  | Jauges décoratives                      | Une valeur et une tendance suffisent             |
+
+## Un même graphique en Python et en R
+
+Comparer le chiffre d'affaires par région, trié, avec les étiquettes lisibles.
+
+```python
+import plotly.express as px
+
+fig = px.bar(
+    ventes.sort_values("ca"),
+    x="ca",
+    y="region",
+    orientation="h",
+    text_auto=".2s",
+    labels={"ca": "Chiffre d'affaires (€)", "region": ""},
+    title="Chiffre d'affaires par région, 2026",
+)
+fig.update_layout(showlegend=False, plot_bgcolor="white")
+fig.show()
+```
+
+```r
+library(ggplot2)
+library(dplyr)
+
+ventes |>
+  mutate(region = reorder(region, ca)) |>
+  ggplot(aes(x = ca, y = region)) +
+  geom_col(fill = "#2347b8") +
+  geom_text(aes(label = scales::label_number(scale_cut = scales::cut_short_scale())(ca)),
+            hjust = -0.1) +
+  labs(x = "Chiffre d'affaires (€)", y = NULL,
+       title = "Chiffre d'affaires par région, 2026") +
+  theme_minimal(base_size = 13)
+```
+
+Dans les deux cas, on retrouve les mêmes réflexes : **tri par valeur**, **barres horizontales** pour lire les noms sans pencher la tête, **étiquettes directes** plutôt qu'une légende, titre qui dit ce qu'il montre.
+
+## Les outils, selon le contexte
+
+| Contexte                              | Outil adapté                           |
+| ------------------------------------- | -------------------------------------- |
+| Analyse exploratoire, notebooks       | Matplotlib, Seaborn, Altair, ggplot2   |
+| Graphiques interactifs dans une page  | Plotly, Bokeh                          |
+| Application ou prototype de données   | Streamlit, Dash, Shiny                 |
+| Tableaux de bord métier partagés      | Power BI, ou l'outil de BI de l'entreprise |
+| Rapports reproductibles               | Quarto ou R Markdown avec code et figures |
+
+Règle pratique : explorez avec l'outil le plus rapide, publiez avec celui que votre public sait consulter.
+
+## La couleur, avec parcimonie
+
+1. **Une couleur d'accent**, le reste en gris, pour guider l'œil vers le message.
+2. **Palettes séquentielles** (du clair au foncé) pour une mesure ordonnée, **divergentes** autour d'une valeur centrale (écart à une cible), **catégorielles** pour des groupes sans ordre.
+3. **Pas plus de 6 couleurs** de catégories ; au-delà, regroupez ou filtrez.
+4. **Ne comptez jamais sur la couleur seule** : environ 8 % des hommes ont une vision des couleurs altérée. Doublez avec des étiquettes, des formes ou des motifs.
+5. **Vérifiez le contraste** du texte et des éléments importants sur le fond.
+
+## Accessibilité et lisibilité
+
+- Un **titre qui énonce le message** (« Les ventes ont doublé depuis mars ») plutôt qu'un titre descriptif (« Ventes par mois »).
+- Une **taille de police lisible** une fois le graphique réduit sur mobile.
+- Un **texte alternatif** décrivant la tendance principale quand le graphique est publié sur le web.
+- Un **tableau de données** disponible pour ceux qui ne peuvent pas lire le graphique.
+
+## Les erreurs les plus courantes
+
+- **Axe tronqué** : un axe vertical qui ne démarre pas à zéro pour des barres exagère les écarts.
+- **Camembert pour tout** : à partir de cinq parts, un diagramme en barres est toujours plus clair.
+- **3D et effets** : ils déforment les proportions sans rien ajouter.
+- **Double axe** : on peut faire « corréler » presque n'importe quoi en jouant sur les échelles.
+- **Trop d'information** : un graphique qui répond à trois questions n'en répond à aucune. Faites-en trois.
+- **Échelle différente d'un graphique à l'autre** quand on veut les comparer.
+
+## Une liste de contrôle avant de publier
+
+1. La question est-elle écrite en une phrase, et le graphique y répond-il ?
+2. Le type de graphique est-il celui du tableau ci-dessus ?
+3. Les catégories sont-elles triées de façon utile ?
+4. L'axe démarre-t-il à zéro pour les barres ?
+5. Le titre dit-il le message, et les unités sont-elles indiquées ?
+6. Le graphique reste-t-il lisible en noir et blanc et sur un petit écran ?
+7. La source et la date des données sont-elles mentionnées ?
+
+## À retenir
+
+Choisissez le graphique d'après la **question**, simplifiez jusqu'à ce que l'essentiel soit visible, et vérifiez la lisibilité pour tous. Un graphique réussi se comprend sans légende, sans explication orale, et sans effort.

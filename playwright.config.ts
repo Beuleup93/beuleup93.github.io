@@ -15,7 +15,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'on-first-retry' },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'on-first-retry',
+    reducedMotion: 'reduce', // pas de transitions en cours pendant les mesures de contraste
+  },
   projects: widths.map((w) => ({
     name: w.name,
     use: {

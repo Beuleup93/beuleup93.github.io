@@ -16,8 +16,8 @@ test.describe('Accueil', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const cards = page.getByRole('heading', { level: 3 }).locator('a.card-link');
     await expect(page.locator('#cats-title')).toBeVisible();
-    await expect(page.locator('section[aria-labelledby="cats-title"] li.card')).toHaveCount(5);
-    await expect(page.locator('section[aria-labelledby="latest-title"] li.card')).toHaveCount(5);
+    await expect(page.locator('section[aria-labelledby="cats-title"] li.card')).toHaveCount(6);
+    await expect(page.locator('section[aria-labelledby="latest-title"] li.card')).toHaveCount(6);
     await expect(cards.first()).toBeVisible();
     await noHorizontalOverflow(page);
   });
@@ -236,7 +236,7 @@ test.describe('Thématiques', () => {
 
     await filter.getByRole('link', { name: /^Toutes/ }).click();
     await expect(page).toHaveURL(/\/articles\/$/);
-    await expect(page.locator('ul.grid > li.card')).toHaveCount(5);
+    await expect(page.locator('ul.grid > li.card')).toHaveCount(6);
     await expect(
       page
         .getByRole('navigation', { name: 'Filtrer par thématique' })
@@ -253,7 +253,7 @@ test.describe('Thématiques', () => {
 
   test('page /thematiques et pages tags', async ({ page }) => {
     await page.goto('/thematiques/');
-    await expect(page.locator('li.card')).toHaveCount(5);
+    await expect(page.locator('li.card')).toHaveCount(6);
     await page.goto('/tags/');
     await page.getByRole('link', { name: /#qualité/ }).click();
     await expect(page.locator('li.card')).toHaveCount(1);

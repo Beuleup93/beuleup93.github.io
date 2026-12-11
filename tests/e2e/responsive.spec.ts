@@ -14,6 +14,7 @@ const paths = [
   '/articles/quest-ce-quun-agent-ia/',
   '/articles/cdisc-sdtm-adam-comprendre-les-bases/',
   '/articles/python-ou-r-choisir-son-outil-data/',
+  '/articles/choisir-le-bon-graphique/',
 ];
 
 test.describe('Pas de défilement horizontal de la page', () => {
