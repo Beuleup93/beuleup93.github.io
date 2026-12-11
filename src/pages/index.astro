@@ -1,5 +1,6 @@
 ---
-import { author, site } from '../config';
+import { author, site, socials } from '../config';
+import { now } from '../profile';
 import { absoluteUrl, href } from '../utils/url';
 import { getActiveCategories, getPosts } from '../utils/posts';
 import CategoryCard from '../components/CategoryCard.astro';
@@ -11,7 +12,7 @@ const latest = posts.slice(0, site.homeLatestCount);
 ---
 
 <BaseLayout
-  title={`${site.name} — data, IA, agents IA et CI/CD`}
+  title={`${site.name} — data, IA, agents IA et DevOps`}
   path="/"
   jsonLd={[
     {
@@ -24,18 +25,66 @@ const latest = posts.slice(0, site.homeLatestCount);
     },
   ]}
 >
-  <section class="container-page pt-12 pb-4 sm:pt-20">
-    <p class="text-accent mb-3 text-sm font-bold tracking-wider uppercase">Blog technique</p>
-    <h1 class="h-display max-w-[20ch]">Data, IA, agents et CI/CD, sans le bruit.</h1>
-    <p class="text-muted mt-5 max-w-[60ch] text-lg">{site.description}</p>
-    <div class="mt-7 flex flex-wrap gap-3">
-      <a class="btn btn-primary" href={href('/articles/')}>
-        Lire les articles
-      </a>
-      <a class="btn" href={href('/recherche/')}>
-        Rechercher
-      </a>
+  <section class="container-page grid gap-10 pt-12 pb-4 sm:pt-20 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
+    <div>
+      <p class="text-accent mb-4 text-sm font-bold tracking-widest uppercase">
+        {author.location} · {author.role}
+      </p>
+      <h1 class="h-display">Salut, moi c’est Saliou.</h1>
+      <p class="mt-6 max-w-[56ch] font-serif text-xl leading-relaxed">
+        Je fais circuler et parler les données : des pipelines sur Palantir Foundry chez Airbus et
+        Stellantis, aux données cliniques chez Sanofi. Ici, je note ce que j’apprends sur la data,
+        l’IA, les agents et le DevOps.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href={href('/articles/')}>
+          Lire le carnet
+        </a>
+        <a class="btn" href={href('/a-propos/')}>
+          Mon parcours
+        </a>
+      </div>
     </div>
+    <aside aria-label="En bref" class="border-fg self-start border-t-2 pt-4">
+      <dl class="grid gap-5 text-[0.9375rem]">
+        <div>
+          <dt class="text-muted text-xs font-bold tracking-widest uppercase">{now.label}</dt>
+          <dd class="mt-1">
+            <strong class="font-serif text-lg">{now.title}</strong>
+            <br />
+            {now.text}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Avant</dt>
+          <dd class="mt-1">
+            Data engineering sur Foundry, TMA Java et CI/CD chez EDF, R&amp;D en NLP.
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Formation</dt>
+          <dd class="mt-1">
+            Double master : génie informatique, et statistique &amp; science des données.
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted text-xs font-bold tracking-widest uppercase">Ailleurs</dt>
+          <dd class="mt-1 flex flex-wrap gap-x-4">
+            {socials.map((s) => (
+              <a
+                class="tap underline underline-offset-4"
+                href={s.href}
+                rel="me noopener"
+                target="_blank"
+              >
+                {s.label}
+                <span class="sr-only"> (nouvel onglet)</span>
+              </a>
+            ))}
+          </dd>
+        </div>
+      </dl>
+    </aside>
   </section>
 
   {cats.length > 0 && (

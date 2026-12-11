@@ -1,42 +1,131 @@
 ---
-import { author, site, socials } from '../config';
+import { author, socials } from '../config';
+import { education, experiences, interests, languages, now, skills } from '../profile';
+import { absoluteUrl } from '../utils/url';
 import { href } from '../utils/url';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
   title="À propos"
-  description={`À propos de ${author.name} et de ce blog.`}
+  description={`${author.name} — ${author.role} à ${author.location}. Parcours, compétences et formation.`}
   path="/a-propos/"
+  jsonLd={[
+    {
+      '@type': 'Person',
+      name: author.name,
+      jobTitle: author.role,
+      url: absoluteUrl('/a-propos/'),
+      address: { '@type': 'PostalAddress', addressLocality: author.location, addressCountry: 'FR' },
+      sameAs: socials.map((s) => s.href),
+    },
+  ]}
 >
   <div class="container-page pt-10 sm:pt-14">
-    <h1 class="h-display">À propos</h1>
-    <div class="prose prose-lg mt-8">
-      <p class="lead">{author.bio}</p>
-      <p>
-        {site.name} rassemble des notes courtes et des articles de fond sur la data, l’IA, les
-        agents IA, le CI/CD et la technologie en général. Chaque article appartient à une
-        thématique, avec des tags pour le détail.
-      </p>
-      <h2>Contact et réseaux</h2>
-      <ul>
-        {socials.map((s) => (
-          <li>
-            <a href={s.href} rel="me noopener" target="_blank">
-              {s.label}
+    <p class="text-accent mb-3 text-sm font-bold tracking-widest uppercase">À propos</p>
+    <h1 class="h-display max-w-[18ch]">{author.name}</h1>
+    <p class="mt-4 max-w-[58ch] font-serif text-xl leading-relaxed">{author.bio}</p>
+    <p class="text-muted mt-4 max-w-[58ch]">
+      Entre l’ingénierie logicielle et la science des données, j’aime les systèmes qui tiennent dans
+      la durée : des pipelines testés, documentés, automatisés. Ce carnet me sert à fixer ce que
+      j’apprends en route.
+    </p>
+    <ul class="mt-6 flex flex-wrap gap-3">
+      {socials.map((s) => (
+        <li>
+          <a class="btn" href={s.href} rel="me noopener" target="_blank">
+            {s.label}
+            <span class="sr-only"> (nouvel onglet)</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="mt-16 grid gap-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-16">
+      <section aria-labelledby="parcours">
+        <h2 id="parcours" class="h-section mb-2">
+          Parcours
+        </h2>
+        <p class="text-muted mb-6 text-sm">En ce moment : {now.title.toLowerCase()}.</p>
+        <ol class="border-line grid gap-0 border-l">
+          {experiences.map((e) => (
+            <li class="relative pb-9 pl-6 last:pb-0">
+              <span
+                class="bg-accent absolute top-2 -left-[5px] size-[9px] rounded-full"
+                aria-hidden="true"
+              />
+              <p class="text-muted text-sm font-semibold tracking-wide uppercase">{e.period}</p>
+              <h3 class="mt-1 text-xl">{e.role}</h3>
+              <p class="mt-0.5 font-semibold">
+                {e.org}
+                {e.place && <span class="text-muted font-normal"> · {e.place}</span>}
+              </p>
+              <ul class="text-muted mt-3 list-disc space-y-1.5 pl-5 text-[0.9375rem] marker:text-[var(--border)]">
+                {e.points.map((p) => (
+                  <li>{p}</li>
+                ))}
+              </ul>
+              {e.stack && (
+                <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="Technologies">
+                  {e.stack.map((t) => (
+                    <li class="bg-subtle border-line rounded-sm border px-2 py-0.5 text-xs font-medium">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div class="grid content-start gap-12">
+        <section aria-labelledby="competences">
+          <h2 id="competences" class="h-section mb-5">
+            Boîte à outils
+          </h2>
+          <dl class="grid gap-5">
+            {skills.map((g) => (
+              <div>
+                <dt class="text-muted text-xs font-bold tracking-widest uppercase">{g.group}</dt>
+                <dd class="mt-1.5">{g.items.join(' · ')}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section aria-labelledby="formation">
+          <h2 id="formation" class="h-section mb-5">
+            Formation
+          </h2>
+          <ul class="grid gap-4">
+            {education.map((e) => (
+              <li>
+                <p class="text-muted text-sm font-semibold">{e.period}</p>
+                <p class="font-semibold">{e.title}</p>
+                <p class="text-muted text-sm">{e.place}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="autres">
+          <h2 id="autres" class="h-section mb-5">
+            Et à côté
+          </h2>
+          <p>
+            <span class="text-muted">Langues :</span> {languages.join(', ')}
+          </p>
+          <p class="mt-1">
+            <span class="text-muted">Centres d’intérêt :</span> {interests.join(', ')}
+          </p>
+          <p class="text-muted mt-6 text-sm">
+            Ce site n’utilise aucun traceur tiers. Pour suivre les publications, abonnez-vous au{' '}
+            <a class="underline underline-offset-4" href={href('/rss.xml')}>
+              flux RSS
             </a>
-          </li>
-        ))}
-        {author.email && (
-          <li>
-            <a href={`mailto:${author.email}`}>{author.email}</a>
-          </li>
-        )}
-      </ul>
-      <p>
-        Ce site n’utilise aucun traceur tiers. Pour suivre les publications, abonnez-vous au
-        <a href={href('/rss.xml')}> flux RSS</a>.
-      </p>
+            .
+          </p>
+        </section>
+      </div>
     </div>
   </div>
 </BaseLayout>

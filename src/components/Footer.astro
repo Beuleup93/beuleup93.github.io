@@ -3,11 +3,13 @@ import { author, site, socials } from '../config';
 import { href } from '../utils/url';
 ---
 
-<footer class="border-line bg-subtle mt-24 border-t">
+<footer class="border-line mt-24 border-t">
   <div class="container-page grid gap-8 py-10 sm:grid-cols-2">
     <div>
-      <p class="font-bold">{site.name}</p>
-      <p class="text-muted mt-2 max-w-prose text-sm">{site.description}</p>
+      <p class="font-serif text-lg font-semibold">{site.name}</p>
+      <p class="text-muted mt-2 max-w-prose text-sm">
+        Écrit à {author.location} par {author.name}. {author.role}.
+      </p>
     </div>
     <nav aria-label="Liens du pied de page" class="sm:justify-self-end">
       <ul class="flex flex-wrap gap-x-2 gap-y-0 sm:justify-end">

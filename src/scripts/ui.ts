@@ -79,20 +79,6 @@ themeBtn?.addEventListener('click', () => {
   syncThemeBtn();
   document.dispatchEvent(new CustomEvent('themechange', { detail: next }));
 });
-// Suit le thème système tant que l'utilisateur n'a rien choisi
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem('theme');
-  } catch {
-    /* ignore */
-  }
-  if (stored === 'light' || stored === 'dark') return;
-  root.dataset.theme = e.matches ? 'dark' : 'light';
-  syncThemeBtn();
-  document.dispatchEvent(new CustomEvent('themechange', { detail: root.dataset.theme }));
-});
-
 /* ---------- Bouton « Copier » ---------- */
 document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach((btn) => {
   btn.hidden = false;

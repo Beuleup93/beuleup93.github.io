@@ -1,7 +1,7 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import type { MarkdownHeading } from 'astro';
-import { author, getCategory, site } from '../config';
+import { author, getCategory, site, socials } from '../config';
 import { formatDate, isoDate, readingTime } from '../utils/format';
 import { absoluteUrl, href, tagSlug } from '../utils/url';
 import type { Post } from '../utils/posts';
@@ -38,7 +38,12 @@ const jsonLd = [
     wordCount: (post.body ?? '').split(/\s+/).length,
     mainEntityOfPage: absoluteUrl(path),
     url: absoluteUrl(path),
-    author: { '@type': 'Person', name: author.name },
+    author: {
+      '@type': 'Person',
+      name: author.name,
+      jobTitle: author.role,
+      sameAs: socials.map((x) => x.href),
+    },
     publisher: { '@type': 'Person', name: author.name },
   },
   {

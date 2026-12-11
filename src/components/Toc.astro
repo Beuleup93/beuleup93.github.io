@@ -10,7 +10,7 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 {items.length > 1 && variant === 'mobile' && (
-  <details class="border-line bg-subtle mb-8 rounded-xl border xl:hidden">
+  <details class="border-line bg-subtle mb-8 rounded-sm border xl:hidden">
     <summary class="tap flex cursor-pointer items-center px-4 font-semibold">Sommaire</summary>
     <nav aria-label="Sommaire (mobile)" class="toc px-2 pb-3">
       <ul>

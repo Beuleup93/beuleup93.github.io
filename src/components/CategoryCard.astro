@@ -9,14 +9,11 @@ interface Props {
 const { category: c } = Astro.props;
 ---
 
-<li class="card gap-3" style={`--c: var(${c.color})`}>
-  <span
-    class="grid size-11 place-items-center rounded-xl"
-    style="background: color-mix(in oklab, var(--c) 13%, var(--bg)); color: var(--c)"
-  >
-    <Icon svg={c.icon} class="size-6" />
+<li class="card" style={`--c: var(${c.color})`}>
+  <span style="color: var(--c)">
+    <Icon svg={c.icon} class="size-7" />
   </span>
-  <h3 class="text-lg font-bold">
+  <h3 class="text-xl">
     <a class="card-link" href={href(`/thematiques/${c.slug}/`)}>
       {c.label}
     </a>
