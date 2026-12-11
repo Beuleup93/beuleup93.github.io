@@ -1,0 +1,26 @@
+---
+import type { CategoryStat } from '../utils/posts';
+import { href } from '../utils/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  category: CategoryStat;
+}
+const { category: c } = Astro.props;
+---
+
+<li class="card gap-3" style={`--c: var(${c.color})`}>
+  <span
+    class="grid size-11 place-items-center rounded-xl"
+    style="background: color-mix(in oklab, var(--c) 13%, var(--bg)); color: var(--c)"
+  >
+    <Icon svg={c.icon} class="size-6" />
+  </span>
+  <h3 class="text-lg font-bold">
+    <a class="card-link" href={href(`/thematiques/${c.slug}/`)}>{c.label}</a>
+  </h3>
+  <p class="text-muted text-[0.9375rem]">{c.description}</p>
+  <p class="text-muted mt-auto text-sm font-medium">
+    {c.count} article{c.count > 1 ? 's' : ''}
+  </p>
+</li>

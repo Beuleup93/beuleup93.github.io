@@ -1,0 +1,54 @@
+---
+import type { Page } from 'astro';
+
+interface Props {
+  page: Page<unknown>;
+  label?: string;
+}
+const { page, label = 'Pagination' } = Astro.props;
+const total = page.lastPage;
+const pages = Array.from({ length: total }, (_, i) => i + 1);
+const cur = page.url.current;
+const root = page.currentPage === 1 ? cur : cur.replace(/\d+\/$/, '');
+const urlOf = (n: number) => (n === 1 ? root : `${root}${n}/`);
+---
+
+{
+  total > 1 && (
+    <nav aria-label={label} class="mt-10">
+      <ul class="flex flex-wrap items-center justify-center gap-2">
+        <li>
+          {page.url.prev ? (
+            <a class="chip" href={page.url.prev} rel="prev">
+              <span aria-hidden="true">←</span>
+              <span class="ml-2">Précédent</span>
+            </a>
+          ) : null}
+        </li>
+        {pages.map((n) => (
+          <li class="hidden sm:block">
+            <a
+              class="chip tap !px-0"
+              href={urlOf(n)}
+              aria-current={n === page.currentPage ? 'page' : undefined}
+              aria-label={`Page ${n}`}
+            >
+              {n}
+            </a>
+          </li>
+        ))}
+        <li class="text-muted text-sm sm:hidden">
+          Page {page.currentPage} / {total}
+        </li>
+        <li>
+          {page.url.next ? (
+            <a class="chip" href={page.url.next} rel="next">
+              <span class="mr-2">Suivant</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ) : null}
+        </li>
+      </ul>
+    </nav>
+  )
+}

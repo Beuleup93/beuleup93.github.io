@@ -1,0 +1,32 @@
+---
+import { author, site, socials } from '../config';
+import { href } from "../utils/url";
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="À propos" description={`À propos de ${author.name} et de ce blog.`} path="/a-propos/">
+  <div class="container-page pt-10 sm:pt-14">
+    <h1 class="h-display">À propos</h1>
+    <div class="prose prose-lg mt-8">
+      <p class="lead">{author.bio}</p>
+      <p>
+        {site.name} rassemble des notes courtes et des articles de fond sur la data, l’IA, les agents
+        IA, le CI/CD et la technologie en général. Chaque article appartient à une thématique, avec
+        des tags pour le détail.
+      </p>
+      <h2>Contact et réseaux</h2>
+      <ul>
+        {
+          socials.map((s) => (
+            <li><a href={s.href} rel="me noopener" target="_blank">{s.label}</a></li>
+          ))
+        }
+        {author.email && <li><a href={`mailto:${author.email}`}>{author.email}</a></li>}
+      </ul>
+      <p>
+        Ce site n’utilise aucun traceur tiers. Pour suivre les publications, abonnez-vous au
+        <a href={href("/rss.xml")}> flux RSS</a>.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

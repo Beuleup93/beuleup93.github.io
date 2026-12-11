@@ -1,0 +1,19 @@
+---
+import { href } from '../utils/url';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page introuvable" description="Cette page n’existe pas." path="/404/" noindex>
+  <div class="container-page pt-16 sm:pt-24">
+    <p class="text-accent text-sm font-bold tracking-wider uppercase">Erreur 404</p>
+    <h1 class="h-display mt-3">Page introuvable</h1>
+    <p class="text-muted mt-4 max-w-[55ch] text-lg">
+      La page demandée n’existe pas ou a été déplacée. Essayez la recherche ou parcourez les articles.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a class="btn btn-primary" href={href('/')}>Retour à l’accueil</a>
+      <a class="btn" href={href('/recherche/')}>Rechercher</a>
+      <a class="btn" href={href('/articles/')}>Tous les articles</a>
+    </div>
+  </div>
+</BaseLayout>

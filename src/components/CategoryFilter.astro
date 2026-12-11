@@ -1,0 +1,39 @@
+---
+import type { CategoryStat } from '../utils/posts';
+import { href } from '../utils/url';
+
+interface Props {
+  categories: CategoryStat[];
+  /** slug actif ; undefined = « Toutes » */
+  current?: string;
+  total: number;
+}
+const { categories, current, total } = Astro.props;
+---
+
+<nav aria-label="Filtrer par thématique" class="-mx-4 sm:mx-0">
+  <ul
+    class="flex snap-x gap-2 overflow-x-auto px-4 pt-1 pb-3 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+    tabindex="-1"
+  >
+    <li class="snap-start">
+      <a class="chip" href={href('/articles/')} aria-current={current ? undefined : 'page'}>
+        Toutes<span class="count">{total}</span>
+      </a>
+    </li>
+    {
+      categories.map((c) => (
+        <li class="snap-start">
+          <a
+            class="chip"
+            href={href(`/thematiques/${c.slug}/`)}
+            aria-current={current === c.slug ? 'page' : undefined}
+          >
+            {c.label}
+            <span class="count">{c.count}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

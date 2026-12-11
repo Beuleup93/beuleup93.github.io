@@ -1,0 +1,41 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { site } from '../../config';
+import { getActiveCategories, getPosts } from '../../utils/posts';
+import CategoryFilter from '../../components/CategoryFilter.astro';
+import Pagination from '../../components/Pagination.astro';
+import PostCard from '../../components/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  return paginate(await getPosts(), { pageSize: site.pageSize });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const cats = await getActiveCategories();
+const total = (await getPosts()).length;
+const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
+---
+
+<BaseLayout
+  title={`Articles${suffix}`}
+  description="Tous les articles du blog, filtrables par thématique."
+  path={page.url.current.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)}
+>
+  <div class="container-page pt-10 sm:pt-14">
+    <h1 class="h-display">Articles</h1>
+    <div class="mt-6">
+      <CategoryFilter categories={cats} total={total} />
+    </div>
+    {
+      page.data.length > 0 ? (
+        <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {page.data.map((p) => <PostCard post={p} />)}
+        </ul>
+      ) : (
+        <p class="text-muted mt-8">Aucun article pour le moment.</p>
+      )
+    }
+    <Pagination {page} label="Pagination des articles" />
+  </div>
+</BaseLayout>

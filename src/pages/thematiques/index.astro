@@ -1,0 +1,39 @@
+---
+import { absoluteUrl } from '../../utils/url';
+import { getActiveCategories } from '../../utils/posts';
+import CategoryCard from '../../components/CategoryCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const cats = await getActiveCategories();
+---
+
+<BaseLayout
+  title="Thématiques"
+  description="Toutes les thématiques du blog : data, IA, agents IA, CI/CD, DevOps, développement, sécurité, outils et carrière."
+  path="/thematiques/"
+  jsonLd={[
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: absoluteUrl('/') },
+        { '@type': 'ListItem', position: 2, name: 'Thématiques', item: absoluteUrl('/thematiques/') },
+      ],
+    },
+  ]}
+>
+  <div class="container-page pt-10 sm:pt-14">
+    <h1 class="h-display">Thématiques</h1>
+    <p class="text-muted mt-4 max-w-[60ch] text-lg">
+      Choisissez un sujet pour parcourir les articles correspondants.
+    </p>
+    {
+      cats.length > 0 ? (
+        <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {cats.map((c) => <CategoryCard category={c} />)}
+        </ul>
+      ) : (
+        <p class="text-muted mt-8">Aucune thématique pour le moment.</p>
+      )
+    }
+  </div>
+</BaseLayout>

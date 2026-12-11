@@ -1,0 +1,28 @@
+---
+import { getTags } from '../../utils/posts';
+import { href } from '../../utils/url';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const tags = await getTags();
+---
+
+<BaseLayout title="Tags" description="Tous les tags utilisés dans les articles du blog." path="/tags/">
+  <div class="container-page pt-10 sm:pt-14">
+    <h1 class="h-display">Tags</h1>
+    {
+      tags.length > 0 ? (
+        <ul class="mt-8 flex flex-wrap gap-2">
+          {tags.map((t) => (
+            <li>
+              <a class="chip" href={href(`/tags/${t.slug}/`)}>
+                #{t.tag}<span class="count">{t.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-muted mt-8">Aucun tag pour le moment.</p>
+      )
+    }
+  </div>
+</BaseLayout>

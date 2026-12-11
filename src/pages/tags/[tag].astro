@@ -1,0 +1,32 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getPosts, getTags } from '../../utils/posts';
+import { href, tagSlug } from '../../utils/url';
+import PostCard from '../../components/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths = (async () => {
+  const [tags, posts] = await Promise.all([getTags(), getPosts()]);
+  return tags.map((t) => ({
+    params: { tag: t.slug },
+    props: { tag: t.tag, posts: posts.filter((p) => p.data.tags.some((x) => tagSlug(x) === t.slug)) },
+  }));
+}) satisfies GetStaticPaths;
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout
+  title={`#${tag}`}
+  description={`Articles associés au tag « ${tag} ».`}
+  path={`/tags/${Astro.params.tag}/`}
+>
+  <div class="container-page pt-10 sm:pt-14">
+    <p class="mb-3 text-sm"><a class="text-accent underline underline-offset-4" href={href('/tags/')}>← Tous les tags</a></p>
+    <h1 class="h-display">#{tag}</h1>
+    <p class="text-muted mt-3">{posts.length} article{posts.length > 1 ? 's' : ''}</p>
+    <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map((p) => <PostCard post={p} />)}
+    </ul>
+  </div>
+</BaseLayout>

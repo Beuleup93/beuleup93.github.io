@@ -1,0 +1,23 @@
+---
+import { getCategory } from '../config';
+import { href } from '../utils/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  slug: string;
+  link?: boolean;
+  class?: string;
+}
+const { slug, link = true, class: className } = Astro.props;
+const cat = getCategory(slug);
+if (!cat) throw new Error(`Thématique inconnue : ${slug}`);
+const Tag = link ? 'a' : 'span';
+---
+
+<Tag
+  class:list={['badge', className]}
+  style={`--c: var(${cat.color})`}
+  href={link ? href(`/thematiques/${cat.slug}/`) : undefined}
+>
+  <Icon svg={cat.icon} />{cat.label}
+</Tag>
