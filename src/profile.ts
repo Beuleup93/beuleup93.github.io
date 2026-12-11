@@ -122,7 +122,7 @@ export const skills: { group: string; items: string[] }[] = [
 export const stackSummary: { label: string; text: string }[] = [
   { label: 'langages', text: 'Python, R, SQL, Java' },
   { label: 'data', text: 'PySpark, dbt, Airflow, Foundry' },
-  { label: 'ia', text: 'PyTorch, NLP, SageMaker' },
+  { label: 'ia', text: 'ML, DL, NLP, GenAI' },
   { label: 'devops', text: 'Docker, Kubernetes, GitLab CI, Terraform' },
   { label: 'en ce moment', text: 'données cliniques : CDISC, NONMEM' },
 ];
