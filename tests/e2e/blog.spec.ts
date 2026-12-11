@@ -66,9 +66,9 @@ test.describe('Navigation', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await page
       .locator('#submenu-categories')
-      .getByRole('link', { name: /CI\/CD/ })
+      .getByRole('link', { name: /DevOps/ })
       .click();
-    await expect(page).toHaveURL(/\/thematiques\/cicd\/$/);
+    await expect(page).toHaveURL(/\/thematiques\/devops\/$/);
   });
 
   test('zones tactiles d’au moins 44 px pour les contrôles de l’en-tête', async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe('Article', () => {
       .click();
     await expect(page).toHaveURL(/\/articles\/pipeline-cicd-minimal-github-actions\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Pipeline CI\/CD minimal/);
-    await expect(page.locator('article .badge').first()).toContainText('CI/CD');
+    await expect(page.locator('article .badge').first()).toContainText('DevOps');
     await expect(page.getByText(/min de lecture/).first()).toBeVisible();
 
     if (isMobile(page) || page.viewportSize()!.width < 1280) {
@@ -150,9 +150,9 @@ test.describe('Recherche', () => {
     const all = await results.count();
     expect(all).toBeGreaterThanOrEqual(2);
 
-    await page.getByText('CI/CD', { exact: true }).last().click();
+    await page.getByText('DevOps', { exact: true }).last().click();
     await expect(results).toHaveCount(1);
-    await expect(results.first()).toContainText('CI/CD');
+    await expect(results.first()).toContainText('Pipeline CI/CD');
   });
 
   test('aucun résultat', async ({ page }) => {
@@ -177,14 +177,14 @@ test.describe('Thème', () => {
     await expect(html).toHaveAttribute('data-theme', 'dark');
   });
 
-  test('respecte prefers-color-scheme sans choix mémorisé', async ({ page }) => {
+  test('clair par défaut, même si le système est en sombre', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
   test('thème sombre : contrastes AA', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
     await page.goto('/thematiques/');
     const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(res.violations).toEqual([]);
@@ -233,11 +233,11 @@ test.describe('Thématiques', () => {
   });
 
   test('flux RSS global et par thématique, robots et sitemap', async ({ request }) => {
-    for (const url of ['/rss.xml', '/rss/cicd.xml', '/robots.txt', '/sitemap-index.xml']) {
+    for (const url of ['/rss.xml', '/rss/devops.xml', '/robots.txt', '/sitemap-index.xml']) {
       const res = await request.get(url);
       expect(res.ok(), url).toBeTruthy();
     }
-    expect(await (await request.get('/rss/cicd.xml')).text()).toContain('Pipeline CI/CD minimal');
+    expect(await (await request.get('/rss/devops.xml')).text()).toContain('Pipeline CI/CD minimal');
   });
 
   test('page 404', async ({ page }) => {

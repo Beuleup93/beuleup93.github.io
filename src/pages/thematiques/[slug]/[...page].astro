@@ -71,11 +71,8 @@ const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
       </ol>
     </nav>
     <div class="flex items-center gap-4">
-      <span
-        class="grid size-14 flex-none place-items-center rounded-2xl"
-        style="background: color-mix(in oklab, var(--c) 13%, var(--bg)); color: var(--c)"
-      >
-        <Icon svg={cat.icon} class="size-8" />
+      <span class="flex-none" style="color: var(--c)">
+        <Icon svg={cat.icon} class="size-10" />
       </span>
       <h1 class="h-display">{cat.label}</h1>
     </div>

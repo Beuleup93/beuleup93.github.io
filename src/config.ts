@@ -6,15 +6,15 @@
 
 export const site = {
   /** Nom affiché dans l'en-tête, les métadonnées et les flux RSS */
-  name: 'Mon Blog Tech',
+  name: 'Carnet de Saliou',
   /** Description par défaut (SEO, flux RSS) */
   description:
-    'Notes et retours d’expérience sur la data, l’IA, les agents IA, le CI/CD et la technologie en général.',
+    'Le carnet de Saliou Ndao, data engineer à Lyon : notes et retours d’expérience sur la data, l’IA, les agents IA et le DevOps.',
   /** Langue du site (attribut lang et locale des dates) */
   lang: 'fr',
   locale: 'fr-FR',
   /** URL publique du site, sans slash final (utilisée pour les URLs canoniques, le sitemap et le RSS) */
-  url: 'https://example.github.io',
+  url: 'https://beuleup93.github.io',
   /**
    * Sous-chemin de déploiement. '/' pour un domaine dédié ou un site utilisateur
    * (<user>.github.io) ; '/nom-du-depot' pour un site de projet GitHub Pages.
@@ -29,15 +29,17 @@ export const site = {
 } as const;
 
 export const author = {
-  name: 'Prénom Nom',
-  bio: 'Ingénieur data & IA. J’écris pour clarifier mes idées et partager ce que j’apprends.',
+  name: 'Saliou Ndao',
+  role: 'Data engineer & data scientist',
+  location: 'Lyon',
+  bio: 'Double master en génie informatique et en statistiques / science des données. Je construis des pipelines de données et j’écris pour clarifier mes idées.',
   email: '',
 } as const;
 
 /** Liens sociaux affichés dans le pied de page et la page « À propos ». Laisser vide pour masquer. */
 export const socials: readonly { label: string; href: string }[] = [
-  { label: 'GitHub', href: 'https://github.com/' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+  { label: 'GitHub', href: 'https://github.com/Beuleup93' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/saliou-ndao/' },
 ];
 
 /**
@@ -88,18 +90,12 @@ export const categories = [
     color: '--cat-agents-ia',
   },
   {
-    slug: 'cicd',
-    label: 'CI/CD',
-    description: 'Pipelines, GitHub Actions, tests et déploiement continu.',
-    icon: '<path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M4 20v-4.5h4.5"/><path d="M20 4v4.5h-4.5"/>',
-    color: '--cat-cicd',
-  },
-  {
-    slug: 'devops-cloud',
-    label: 'DevOps & Cloud',
-    description: 'Conteneurs, infrastructure as code, observabilité et cloud.',
+    slug: 'devops',
+    label: 'DevOps',
+    description:
+      'CI/CD, GitHub Actions, conteneurs, infrastructure as code, observabilité et cloud.',
     icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z"/>',
-    color: '--cat-devops-cloud',
+    color: '--cat-devops',
   },
   {
     slug: 'dev',

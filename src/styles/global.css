@@ -6,52 +6,50 @@
 /* ---------- Palette (contrastes vérifiés WCAG AA) ---------- */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --bg-subtle: #f5f6f9;
-  --bg-elevated: #ffffff;
-  --fg: #12151c;
-  --muted: #4a5568;
-  --border: #dde1ea;
-  --accent: #3140c4;
+  --bg: #fbf8f3;
+  --bg-subtle: #f3eee5;
+  --bg-elevated: #fffdf9;
+  --fg: #1f1b16;
+  --muted: #5b5348;
+  --border: #ddd4c6;
+  --accent: #a2401c;
   --accent-fg: #ffffff;
-  --code-bg: #ffffff;
-  --focus: #3140c4;
+  --code-bg: #fffdf9;
+  --focus: #a2401c;
 
-  /* Couleurs des thématiques — clair */
-  --cat-data: #0a6a94;
-  --cat-ia: #6d28d9;
-  --cat-agents-ia: #a21caf;
-  --cat-cicd: #92400e;
-  --cat-devops-cloud: #0f766e;
-  --cat-dev: #1d4ed8;
-  --cat-securite: #b91c1c;
-  --cat-outils: #3f6212;
-  --cat-carriere: #a3144f;
+  /* Couleurs des thématiques — clair (tons terreux, AA sur fond papier) */
+  --cat-data: #1f6a86;
+  --cat-ia: #6b4c9a;
+  --cat-agents-ia: #9a3a6a;
+  --cat-devops: #2d6a4b;
+  --cat-dev: #2c5aa0;
+  --cat-securite: #a8321e;
+  --cat-outils: #596a1c;
+  --cat-carriere: #8c4a2f;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0d1017;
-  --bg-subtle: #151a23;
-  --bg-elevated: #1a202b;
-  --fg: #e8ebf2;
-  --muted: #a4aec0;
-  --border: #2b3342;
-  --accent: #98a8ff;
-  --accent-fg: #0d1017;
-  --code-bg: #121721;
-  --focus: #98a8ff;
+  --bg: #16130f;
+  --bg-subtle: #1f1b16;
+  --bg-elevated: #241f1a;
+  --fg: #efe9df;
+  --muted: #b5ab9a;
+  --border: #3b342a;
+  --accent: #eb9a70;
+  --accent-fg: #16130f;
+  --code-bg: #1b1713;
+  --focus: #eb9a70;
 
   /* Couleurs des thématiques — sombre */
-  --cat-data: #67cdf3;
-  --cat-ia: #bba2ff;
-  --cat-agents-ia: #ee9efb;
-  --cat-cicd: #fbbf6e;
-  --cat-devops-cloud: #55d6c9;
-  --cat-dev: #94b6ff;
-  --cat-securite: #ff9090;
-  --cat-outils: #a8dc65;
-  --cat-carriere: #ff94bc;
+  --cat-data: #6cc3df;
+  --cat-ia: #c0a9ee;
+  --cat-agents-ia: #f0a0c6;
+  --cat-devops: #78d1a2;
+  --cat-dev: #9ab9f0;
+  --cat-securite: #ff9c88;
+  --cat-outils: #b4cf6a;
+  --cat-carriere: #e8a889;
 }
 
 @theme inline {
@@ -62,6 +60,8 @@
   --color-muted: var(--muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --font-serif:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, Charter, 'Source Serif 4', Georgia, serif;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     'Noto Sans', sans-serif;
@@ -96,8 +96,10 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-serif);
+    font-weight: 600;
     line-height: 1.2;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   a {
@@ -136,14 +138,14 @@
     margin-inline: auto;
   }
   .h-display {
-    font-size: clamp(1.875rem, 1.2rem + 3vw, 3.25rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
+    font-size: clamp(2rem, 1.3rem + 3.2vw, 3.5rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
   }
   .h-section {
     font-size: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
-    font-weight: 700;
+    font-weight: 600;
   }
   .tap {
     min-height: 2.75rem;
@@ -153,7 +155,7 @@
     justify-content: center;
   }
 
-  /* Pastille de thématique : la couleur n'est jamais seule porteuse de sens (libellé toujours visible) */
+  /* Étiquette de thématique : icône + libellé (la couleur n'est jamais seule porteuse de sens) */
   .badge {
     --c: var(--fg);
     position: relative;
@@ -161,14 +163,14 @@
     align-items: center;
     gap: 0.4rem;
     min-height: 1.75rem;
-    padding: 0.125rem 0.65rem 0.125rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--c) 40%, var(--bg));
-    background: color-mix(in oklab, var(--c) 11%, var(--bg));
+    padding: 0 0.1rem;
+    border-bottom: 2px solid color-mix(in oklab, var(--c) 45%, transparent);
     color: var(--c);
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     line-height: 1;
+    text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -178,7 +180,7 @@
     inset: -0.5rem -0.25rem; /* zone tactile ≥ 44 px sans grossir la pastille */
   }
   a.badge:hover {
-    background: color-mix(in oklab, var(--c) 20%, var(--bg));
+    border-bottom-color: var(--c);
   }
   .badge svg {
     width: 1rem;
@@ -197,7 +199,7 @@
     min-height: 2.75rem;
     padding: 0 1rem;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 0.25rem;
     background: var(--bg);
     color: var(--fg);
     font-size: 0.9375rem;
@@ -228,9 +230,9 @@
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0 1.25rem;
-    border-radius: 0.625rem;
-    border: 1px solid var(--border);
-    background: var(--bg);
+    border-radius: 0.25rem;
+    border: 1px solid var(--fg);
+    background: transparent;
     color: var(--fg);
     font-weight: 600;
     text-decoration: none;
@@ -252,15 +254,15 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: 0.875rem;
-    background: var(--bg-elevated);
+    gap: 0.7rem;
+    padding: 1rem 0 0.25rem;
+    border-top: 2px solid var(--fg);
   }
-  .card:hover,
-  .card:focus-within {
-    border-color: color-mix(in oklab, var(--fg) 35%, var(--border));
+  .card:hover .card-link,
+  .card:focus-within .card-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
   /* Lien étendu : toute la carte est cliquable, sans imbriquer d'éléments interactifs */
   .card-link::after {
@@ -278,6 +280,9 @@
   .card:has(.card-link:focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+  }
+  .card-link {
+    font-family: var(--font-serif);
   }
   .card .above {
     position: relative;
@@ -313,7 +318,7 @@
   align-items: center;
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 0.25rem;
   color: var(--fg);
   font-weight: 500;
   text-decoration: none;
@@ -324,7 +329,7 @@
 .nav-link[aria-current='page'] {
   font-weight: 700;
   box-shadow: inset 0 -2px 0 var(--accent);
-  border-radius: 0.5rem 0.5rem 0 0;
+  border-radius: 0;
 }
 
 /* Menu mobile (amélioration progressive : sans JS, tout est visible) */
@@ -394,8 +399,9 @@
   --tw-prose-pre-bg: var(--code-bg);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
-  max-width: 70ch;
-  font-size: 1em;
+  max-width: 68ch;
+  font-family: var(--font-serif);
+  font-size: 1.0625em;
   line-height: 1.75;
 }
 .prose :where(h2, h3, h4) {
@@ -404,6 +410,8 @@
 .prose :where(h2) {
   font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
   margin-top: 2.5em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--border);
 }
 .prose :where(h3) {
   font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);

@@ -1,6 +1,6 @@
-# Mon Blog Tech
+# Carnet de Saliou
 
-Blog technique personnel en français (data, IA, agents IA, CI/CD, technologie), construit avec
+Blog technique personnel en français (data, IA, agents IA, DevOps, technologie), construit avec
 **Astro 7**, **TypeScript strict**, **Tailwind CSS 4**, **MDX**, **Shiki** et **Pagefind**.
 Site 100 % statique : pas de base de données, pas de backend, aucun suivi tiers.
 
