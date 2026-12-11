@@ -1,0 +1,267 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+
+async function noHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'la page ne doit pas défiler horizontalement').toBeLessThanOrEqual(0);
+}
+
+test.describe('Accueil', () => {
+  test('affiche la présentation, les thématiques et les derniers articles', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const cards = page.getByRole('heading', { level: 3 }).locator('a.card-link');
+    await expect(page.locator('#cats-title')).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="cats-title"] li.card')).toHaveCount(3);
+    await expect(page.locator('section[aria-labelledby="latest-title"] li.card')).toHaveCount(3);
+    await expect(cards.first()).toBeVisible();
+    await noHorizontalOverflow(page);
+  });
+
+  test('grille de thématiques : 1, 2 ou 3 colonnes selon la largeur', async ({ page }) => {
+    await page.goto('/');
+    const cols = await page
+      .locator('section[aria-labelledby="cats-title"] ul')
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    const w = page.viewportSize()!.width;
+    expect(cols).toBe(w >= 1024 ? 3 : w >= 640 ? 2 : 1);
+  });
+
+  test('pas de violation d’accessibilité (axe, WCAG AA)', async ({ page }) => {
+    await page.goto('/');
+    const res = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze();
+    expect(res.violations).toEqual([]);
+  });
+});
+
+test.describe('Navigation', () => {
+  test('menu : burger sur mobile, barre horizontale sur desktop', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+    const burger = page.getByRole('button', { name: 'Menu' });
+    if (isMobile(page)) {
+      await expect(nav).toBeHidden();
+      await burger.click();
+      await expect(burger).toHaveAttribute('aria-expanded', 'true');
+      await expect(nav).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(nav).toBeHidden();
+    } else {
+      await expect(burger).toBeHidden();
+      await expect(nav.getByRole('link', { name: 'Articles' })).toBeVisible();
+    }
+  });
+
+  test('menu Thématiques déroulant', async ({ page }) => {
+    await page.goto('/');
+    if (isMobile(page)) await page.getByRole('button', { name: 'Menu' }).click();
+    const toggle = page.getByRole('button', { name: 'Thématiques' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page
+      .locator('#submenu-categories')
+      .getByRole('link', { name: /CI\/CD/ })
+      .click();
+    await expect(page).toHaveURL(/\/thematiques\/cicd\/$/);
+  });
+
+  test('zones tactiles d’au moins 44 px pour les contrôles de l’en-tête', async ({ page }) => {
+    await page.goto('/');
+    for (const loc of [
+      page.getByRole('button', { name: 'Thème sombre' }),
+      page.getByRole('link', { name: 'Rechercher' }).first(),
+    ]) {
+      const box = await loc.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(43.5);
+      expect(box!.height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+});
+
+test.describe('Article', () => {
+  test('ouverture depuis l’accueil, TOC, code copiable, tableau défilable', async ({ page }) => {
+    await page.goto('/');
+    await page
+      .getByRole('link', { name: 'Pipeline CI/CD minimal avec GitHub Actions' })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/articles\/pipeline-cicd-minimal-github-actions\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Pipeline CI\/CD minimal/);
+    await expect(page.locator('article .badge').first()).toContainText('CI/CD');
+    await expect(page.getByText(/min de lecture/).first()).toBeVisible();
+
+    if (isMobile(page) || page.viewportSize()!.width < 1280) {
+      await expect(page.locator('details summary')).toContainText('Sommaire');
+    } else {
+      await expect(page.getByRole('navigation', { name: 'Sommaire', exact: true })).toBeVisible();
+    }
+    await expect(page.locator('.code-block .copy-btn').first()).toBeVisible();
+    await noHorizontalOverflow(page);
+
+    const line = await page.locator('.prose').evaluate((el) => {
+      const ch = parseFloat(getComputedStyle(el).fontSize) * 0.5;
+      return el.getBoundingClientRect().width / ch;
+    });
+    expect(line, 'largeur de lecture limitée').toBeLessThanOrEqual(150);
+  });
+
+  test('tableau avec défilement horizontal interne', async ({ page }) => {
+    await page.goto('/articles/valider-la-qualite-des-donnees-avant-ingestion/');
+    const wrap = page.locator('.table-wrap').first();
+    await expect(wrap).toBeVisible();
+    const { sw, cw } = await wrap.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    if (page.viewportSize()!.width <= 480) expect(sw).toBeGreaterThan(cw);
+    await noHorizontalOverflow(page);
+  });
+
+  test('diagramme Mermaid rendu à la demande', async ({ page }) => {
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.locator('.mermaid-block svg')).toBeVisible({ timeout: 15_000 });
+    await noHorizontalOverflow(page);
+  });
+
+  test('articles liés et navigation précédent/suivant', async ({ page }) => {
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.getByRole('navigation', { name: 'Navigation entre articles' })).toBeVisible();
+  });
+
+  test('accessibilité de la page article (axe)', async ({ page }) => {
+    await page.goto('/articles/pipeline-cicd-minimal-github-actions/');
+    const res = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze();
+    expect(res.violations).toEqual([]);
+  });
+});
+
+test.describe('Recherche', () => {
+  test('trouve un article et filtre par thématique', async ({ page }) => {
+    await page.goto('/recherche/');
+    await page.getByLabel('Votre recherche').fill('pipeline');
+    const results = page.locator('#results li');
+    await expect(results.first()).toBeVisible();
+    await expect(page.locator('#status')).toContainText(/résultat/);
+    const all = await results.count();
+    expect(all).toBeGreaterThanOrEqual(2);
+
+    await page.getByText('CI/CD', { exact: true }).last().click();
+    await expect(results).toHaveCount(1);
+    await expect(results.first()).toContainText('CI/CD');
+  });
+
+  test('aucun résultat', async ({ page }) => {
+    await page.goto('/recherche/?q=zzzxqwv');
+    await expect(page.locator('#status')).toContainText('Aucun résultat');
+  });
+});
+
+test.describe('Thème', () => {
+  test('bascule, mémorisation et absence de flash', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Thème sombre' }).click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByRole('button', { name: 'Thème sombre' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('respecte prefers-color-scheme sans choix mémorisé', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('thème sombre : contrastes AA', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/thematiques/');
+    const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
+    expect(res.violations).toEqual([]);
+  });
+});
+
+test.describe('Thématiques', () => {
+  test('carte thématique → page de la thématique → filtrage de la liste', async ({ page }) => {
+    await page.goto('/');
+    await page
+      .locator('section[aria-labelledby="cats-title"]')
+      .getByRole('link', { name: 'Data' })
+      .click();
+    await expect(page).toHaveURL(/\/thematiques\/data\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Data');
+    await expect(page.locator('ul.grid > li.card')).toHaveCount(1);
+    const filter = page.getByRole('navigation', { name: 'Filtrer par thématique' });
+    await expect(filter.getByRole('link', { name: /^Data/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await filter.getByRole('link', { name: /^Toutes/ }).click();
+    await expect(page).toHaveURL(/\/articles\/$/);
+    await expect(page.locator('ul.grid > li.card')).toHaveCount(3);
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Filtrer par thématique' })
+        .getByRole('link', { name: /^Toutes/ }),
+    ).toHaveAttribute('aria-current', 'page');
+
+    await page
+      .getByRole('navigation', { name: 'Filtrer par thématique' })
+      .getByRole('link', { name: /^IA|^Agents IA/ })
+      .first()
+      .click();
+    await expect(page.locator('ul.grid > li.card')).toHaveCount(1);
+  });
+
+  test('page /thematiques et pages tags', async ({ page }) => {
+    await page.goto('/thematiques/');
+    await expect(page.locator('li.card')).toHaveCount(3);
+    await page.goto('/tags/');
+    await page.getByRole('link', { name: /#qualité/ }).click();
+    await expect(page.locator('li.card')).toHaveCount(1);
+  });
+
+  test('flux RSS global et par thématique, robots et sitemap', async ({ request }) => {
+    for (const url of ['/rss.xml', '/rss/cicd.xml', '/robots.txt', '/sitemap-index.xml']) {
+      const res = await request.get(url);
+      expect(res.ok(), url).toBeTruthy();
+    }
+    expect(await (await request.get('/rss/cicd.xml')).text()).toContain('Pipeline CI/CD minimal');
+  });
+
+  test('page 404', async ({ page }) => {
+    const res = await page.goto('/cette-page-nexiste-pas/');
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
+  });
+});
+
+test.describe('SEO', () => {
+  test('métadonnées et JSON-LD d’un article', async ({ page }) => {
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      /\/articles\/quest-ce-quun-agent-ia\/$/,
+    );
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const posting = ld.map((t) => JSON.parse(t)).find((j) => j['@type'] === 'BlogPosting');
+    expect(posting.articleSection).toBe('Agents IA');
+    await page.goto('/thematiques/data/');
+    const ld2 = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (t) => JSON.parse(t),
+    );
+    expect(ld2.some((j) => j['@type'] === 'BreadcrumbList')).toBe(true);
+  });
+});
