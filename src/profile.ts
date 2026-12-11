@@ -76,7 +76,7 @@ export const experiences: Experience[] = [
     ],
   },
   {
-    period: 'Avr. 2022 – sept. 2024',
+    period: 'Avr. – sept. 2022',
     role: 'Recherche et développement en NLP',
     org: 'OFA Attestation légale',
     place: 'Lyon',
