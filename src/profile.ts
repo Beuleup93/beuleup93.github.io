@@ -11,22 +11,26 @@ export interface Experience {
 
 export const now = {
   label: 'En ce moment',
-  title: 'Data management clinique',
-  text: 'Scripts R, contrôle qualité et bases PK/PD (CDISC SDTM/ADaM, NONMEM) chez Sanofi, via Capgemini Engineering.',
+  title: 'Data management PK/PD',
+  text: 'Jeux PopPK/PD au format NONMEM à partir de SDTM/ADaM, contrôle qualité automatisé et traçabilité, chez Sanofi (via Capgemini Engineering).',
 };
 
 export const experiences: Experience[] = [
   {
     period: 'Depuis juil. 2025',
-    role: 'Data scientist / data ingénieur — R Data Management, pharmacocinétique',
+    role: 'Data scientist / data ingénieur — R Data Management, pharmacocinétique et données cliniques',
     org: 'Sanofi (Capgemini Engineering)',
-    place: 'Lyon',
+    place: 'Montpellier',
     points: [
-      'Scripts R robustes de contrôle qualité, traitement et transformation de données cliniques (conformité CDISC : SDTM / ADaM).',
-      'Automatisation du data cleaning et création de bases PK/PD adaptées à NONMEM.',
-      'Collaboration avec data managers, biostatisticiens et modelers en environnement GxP.',
+      'Construction de jeux de données PopPK/PD prêts pour l’analyse (format NONMEM) à partir des données brutes SDTM/ADaM, pilotée par le DCP (Dataset Creation Plan) et le protocole de l’étude, pour les pharmacométriciens et modeleurs.',
+      'Contrôle qualité automatisé : qualité des données, contrôles structurels, reproduction de références, lignage source → cible, traçabilité et reproductibilité (versionnage, empreintes SHA-256).',
+      'Extraction automatisée de documents : DCP (tableaux Word) et protocole (PDF/Word, avec lecture par vision des matrices de calendrier d’activités et des figures) pour dériver les spécifications de variables.',
+      'Portage R → Python d’un modèle PK/PD (deux compartiments + compartiment d’effet + Emax), validé par comparaison croisée, pour générer des jeux « factices » structurellement fidèles : les modeleurs démarrent avant l’arrivée des vraies données.',
+      'Évaluation de PumasAId (assistant de pharmacométrie piloté par Claude Code via le Model Context Protocol, écosystème Julia/Pumas), à la demande de la mission : analyse comparative (forces et limites), conception et intégration de workflows sur mesure, recommandations.',
+      'Mise en place de Git/GitHub au démarrage de chaque étude et accompagnement de l’équipe.',
+      'Collaboration avec pharmacométriciens, modeleurs et biostatisticiens, dans le respect des exigences GxP (revue humaine, validation, documentation).',
     ],
-    stack: ['R', 'CDISC', 'NONMEM'],
+    stack: ['R', 'Python', 'NONMEM', 'SDTM / ADaM', 'Git / GitHub', 'MCP'],
   },
   {
     period: 'Oct. 2024 – oct. 2025',
@@ -124,7 +128,7 @@ export const stackSummary: { label: string; text: string }[] = [
   { label: 'data', text: 'PySpark, dbt, Airflow, Foundry' },
   { label: 'ia', text: 'ML, DL, NLP, GenAI' },
   { label: 'devops', text: 'Docker, Kubernetes, GitLab CI, Terraform' },
-  { label: 'en ce moment', text: 'données cliniques : CDISC, NONMEM' },
+  { label: 'en ce moment', text: 'PopPK/PD : SDTM/ADaM → NONMEM' },
 ];
 
 export const education = [

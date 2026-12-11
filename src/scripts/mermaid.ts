@@ -21,8 +21,30 @@ if (blocks.length) {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme: dark ? 'dark' : 'neutral',
-      fontFamily: 'inherit',
+      theme: 'base',
+      themeVariables: dark
+        ? {
+            background: '#11151d',
+            primaryColor: '#161b26',
+            primaryTextColor: '#eef1f7',
+            primaryBorderColor: '#5a6479',
+            lineColor: '#9ba3b6',
+            secondaryColor: '#161b26',
+            tertiaryColor: '#11151d',
+            edgeLabelBackground: '#11151d',
+          }
+        : {
+            background: '#ffffff',
+            primaryColor: '#f3f3ee',
+            primaryTextColor: '#0b0e14',
+            primaryBorderColor: '#8d93a0',
+            lineColor: '#4d5566',
+            secondaryColor: '#f3f3ee',
+            tertiaryColor: '#ffffff',
+            edgeLabelBackground: '#ffffff',
+          },
+      fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+      flowchart: { useMaxWidth: true, htmlLabels: true, padding: 12 },
     });
     for (const host of hosts) {
       try {
