@@ -227,9 +227,9 @@
   }
   .chip[aria-current='page'],
   .chip:has(input:checked) {
-    background: var(--btn);
-    border-color: var(--btn);
-    color: var(--on-btn);
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
     font-weight: 650;
   }
   .chip .count {
