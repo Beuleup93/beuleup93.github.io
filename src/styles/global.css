@@ -658,8 +658,7 @@ pre:has(> code.language-mermaid),
   font-family: inherit;
 }
 .mermaid-block svg {
-  max-width: 100%;
-  height: auto;
+  display: block;
   margin-inline: auto;
 }
 
