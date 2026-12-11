@@ -24,6 +24,7 @@ if (blocks.length) {
       theme: 'base',
       themeVariables: dark
         ? {
+            fontSize: '16px',
             background: '#11151d',
             primaryColor: '#161b26',
             primaryTextColor: '#eef1f7',
@@ -34,6 +35,7 @@ if (blocks.length) {
             edgeLabelBackground: '#11151d',
           }
         : {
+            fontSize: '16px',
             background: '#ffffff',
             primaryColor: '#f3f3ee',
             primaryTextColor: '#0b0e14',
@@ -44,7 +46,15 @@ if (blocks.length) {
             edgeLabelBackground: '#ffffff',
           },
       fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
-      flowchart: { useMaxWidth: true, htmlLabels: true, padding: 12 },
+      // Libellés en SVG pur (et non en HTML/foreignObject) : mesure du texte fiable sur tous les navigateurs
+      htmlLabels: false,
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: false,
+        padding: 12,
+        nodeSpacing: 40,
+        rankSpacing: 44,
+      },
     });
     for (const host of hosts) {
       try {
