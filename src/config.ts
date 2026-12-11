@@ -9,7 +9,7 @@ export const site = {
   name: 'ZaleExplains',
   /** Description par défaut (SEO, flux RSS) */
   description:
-    'ZaleExplains : la data, l’IA, les agents IA et le DevOps expliqués simplement, par Saliou Ndao, data engineer à Lyon.',
+    'ZaleExplains : la data, l’IA, les agents IA, le cloud et le DevOps expliqués simplement, par Saliou Ndao, data engineer à Lyon.',
   /** Langue du site (attribut lang et locale des dates) */
   lang: 'fr',
   locale: 'fr-FR',
@@ -181,9 +181,17 @@ export const categories = [
   {
     slug: 'devops',
     label: 'DevOps',
-    description: 'CI/CD, GitHub Actions, Docker, Kubernetes, Terraform, observabilité et cloud.',
-    icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.500z"/>',
+    description: 'CI/CD, GitHub Actions, Docker, Kubernetes, Terraform et observabilité.',
+    icon: '<path d="M20 11a8 8 0 0 0-14.600-4.500L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.600 4.500L20 16"/><path d="M20 20v-4h-4"/>',
     color: '--cat-devops',
+    group: 'Ingénierie',
+  },
+  {
+    slug: 'cloud',
+    label: 'Cloud',
+    description: 'AWS, IAM, stockage, réseau, coûts et bonnes pratiques cloud.',
+    icon: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.500z"/>',
+    color: '--cat-cloud',
     group: 'Ingénierie',
   },
   {

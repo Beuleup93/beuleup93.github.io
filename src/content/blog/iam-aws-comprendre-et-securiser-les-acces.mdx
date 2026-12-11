@@ -1,0 +1,268 @@
+---
+title: "IAM sur AWS : comprendre et sécuriser les accès, pas à pas"
+description: "Utilisateurs, rôles, politiques JSON, évaluation des droits, moindre privilège, STS, MFA et pièges classiques : un guide IAM complet, avec des exemples pour la data et le ML."
+pubDate: 2026-12-11
+category: cloud
+tags: [aws, iam, sécurité, moindre-privilège, cloud]
+draft: false
+---
+
+Presque tous les incidents de sécurité sur AWS commencent par la même question : **qui a le droit de faire quoi, sur quelle ressource, et dans quelles conditions ?** Le service qui répond à cette question s'appelle **IAM** (*Identity and Access Management*). Il est gratuit, présent dans chaque compte, et il conditionne tout le reste : S3, Glue, SageMaker, Lambda, Redshift…
+
+Cet article part des bases et va jusqu'à ce que l'on utilise vraiment au quotidien : lire une politique, comprendre pourquoi un accès est refusé, donner des droits minimaux à un job de données, et éviter les erreurs qui coûtent cher.
+
+## Les quatre notions à connaître
+
+| Notion | Ce que c'est | À retenir |
+| --- | --- | --- |
+| **Principal** | Qui agit : une personne, une application, un service AWS | Un utilisateur IAM, un rôle ou une identité fédérée |
+| **Action** | Ce que l'on tente de faire | `s3:GetObject`, `glue:StartJobRun`… |
+| **Ressource** | Sur quoi on agit | Identifiée par un **ARN** |
+| **Condition** | Dans quel contexte | Adresse IP, MFA, région, étiquette, heure… |
+
+Un **ARN** (*Amazon Resource Name*) est l'adresse unique d'une ressource, par exemple `arn:aws:s3:::mon-lac-de-donnees/raw/ventes/2026/data.parquet`.
+
+### Utilisateurs, groupes et rôles
+
+- Un **utilisateur IAM** possède des identifiants durables (mot de passe, clés d'accès). C'est ce qui pose le plus de risques : une clé oubliée dans un dépôt Git est une porte ouverte.
+- Un **groupe** regroupe des utilisateurs pour leur attacher des droits communs. Il ne peut pas être un principal : on ne « se connecte » pas en tant que groupe.
+- Un **rôle** n'a **pas** d'identifiants durables. On l'**assume** : AWS délivre alors des identifiants **temporaires** (de quelques minutes à quelques heures). Les services AWS, les applications et les personnes passent par des rôles.
+
+La règle d'or d'aujourd'hui : **préférer les rôles et les identifiants temporaires aux clés d'accès longue durée.** Pour les humains, AWS recommande **IAM Identity Center** (connexion unique, fédérée avec l'annuaire de l'entreprise) plutôt que des utilisateurs IAM créés à la main.
+
+## Anatomie d'une politique
+
+Une **politique** est un document JSON qui liste des autorisations. Voici un exemple réaliste : lecture seule sur un préfixe d'un bucket S3.
+
+```json title="politique-lecture-ventes.json"
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListerLePrefixVentes",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::mon-lac-de-donnees",
+      "Condition": {
+        "StringLike": { "s3:prefix": ["raw/ventes/*"] }
+      }
+    },
+    {
+      "Sid": "LireLesObjetsVentes",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::mon-lac-de-donnees/raw/ventes/*"
+    }
+  ]
+}
+```
+
+Les éléments, un par un :
+
+- **`Version`** : toujours `2012-10-17` (c'est la version du langage de politique, pas une date de modification).
+- **`Statement`** : la liste des règles.
+- **`Sid`** : un nom libre, utile pour s'y retrouver.
+- **`Effect`** : `Allow` ou `Deny`.
+- **`Action`** : le ou les appels d'API concernés (les jokers `*` sont possibles, mais à éviter).
+- **`Resource`** : les ARN visés.
+- **`Condition`** : des restrictions supplémentaires.
+- **`Principal`** : présent uniquement dans les politiques qui s'attachent à une ressource (bucket, clé KMS…) ou à la relation de confiance d'un rôle. Dans une politique attachée à un utilisateur ou à un rôle, le principal est implicite.
+
+> **Piège classique.** Pour S3, `s3:ListBucket` s'applique au **bucket** (`arn:aws:s3:::mon-lac-de-donnees`), alors que `s3:GetObject` s'applique aux **objets** (`arn:aws:s3:::mon-lac-de-donnees/*`). Mélanger les deux ARN est la cause numéro un des « Access Denied » incompréhensibles.
+
+## Comment AWS décide : l'évaluation des droits
+
+Les règles sont simples à énoncer, et c'est ce qu'il faut garder en tête :
+
+1. **Tout est refusé par défaut.**
+2. Un **`Deny` explicite l'emporte toujours**, d'où qu'il vienne.
+3. Il faut ensuite au moins un **`Allow`** qui s'applique.
+4. Les garde-fous (limites de permissions, politiques de l'organisation, politiques de session) **ne donnent aucun droit** : ils restreignent seulement ce que les autres politiques peuvent accorder.
+
+```mermaid
+flowchart TB
+  A["Requête"] --> B{"Un Deny explicite correspond ?"}
+  B -- oui --> X["Refusé"]
+  B -- non --> C{"Les garde-fous autorisent ?"}
+  C -- non --> X
+  C -- oui --> D{"Un Allow correspond ?"}
+  D -- non --> X
+  D -- oui --> Y["Autorisé"]
+```
+
+Les « garde-fous » regroupent :
+
+- les **politiques de contrôle des services** (SCP) posées au niveau de l'organisation AWS ;
+- les **limites de permissions** (*permissions boundaries*) attachées à un utilisateur ou à un rôle ;
+- les **politiques de session** passées lors de l'assomption d'un rôle.
+
+### Les types de politiques
+
+| Type | Attachée à | Rôle |
+| --- | --- | --- |
+| **Basée sur l'identité** | Utilisateur, groupe, rôle | Accorde des droits à cette identité |
+| **Basée sur la ressource** | Bucket, file SQS, clé KMS… | Dit qui peut accéder à la ressource, même depuis un autre compte |
+| **Relation de confiance** | Rôle | Dit **qui peut assumer** le rôle |
+| **Limite de permissions** | Utilisateur, rôle | Plafond maximal de droits |
+| **SCP** | Compte ou unité d'organisation | Plafond pour tout un compte |
+
+Dans **un même compte**, un accès est possible si la politique de l'identité **ou** celle de la ressource l'autorise. Entre **deux comptes**, il faut que **les deux côtés** l'autorisent : l'identité doit avoir le droit d'agir, et la ressource doit accepter ce compte.
+
+## Les rôles en pratique
+
+Un rôle a deux politiques à ne pas confondre :
+
+- sa **politique de permissions** : ce que le rôle a le droit de faire ;
+- sa **relation de confiance** (*trust policy*) : qui a le droit de l'endosser.
+
+Exemple : un rôle pour un job **AWS Glue**. La relation de confiance autorise le service Glue à l'assumer :
+
+```json title="trust-policy-glue.json"
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "glue.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+```
+
+On y attache ensuite la politique de lecture vue plus haut, plus une politique d'écriture limitée au dossier de sortie : le job lit `raw/ventes/` et n'écrit que dans `curated/ventes/`. Ni plus, ni moins. C'est le **principe du moindre privilège**.
+
+### Assumer un rôle depuis du code
+
+Pour un script, un notebook ou un job tournant hors d'AWS, on passe par **STS** (*Security Token Service*) pour obtenir des identifiants temporaires :
+
+```python title="assumer_un_role.py"
+import boto3
+
+sts = boto3.client("sts")
+
+reponse = sts.assume_role(
+    RoleArn="arn:aws:iam::123456789012:role/lecture-ventes",
+    RoleSessionName="analyse-ventes",
+    DurationSeconds=3600,  # 1 heure
+)
+creds = reponse["Credentials"]
+
+s3 = boto3.client(
+    "s3",
+    aws_access_key_id=creds["AccessKeyId"],
+    aws_secret_access_key=creds["SecretAccessKey"],
+    aws_session_token=creds["SessionToken"],
+)
+
+for objet in s3.list_objects_v2(Bucket="mon-lac-de-donnees", Prefix="raw/ventes/").get(
+    "Contents", []
+):
+    print(objet["Key"])
+```
+
+Sur une instance EC2, un conteneur ECS, une fonction Lambda ou un job Glue, **aucun code n'est nécessaire** : le rôle est attaché à la ressource et le SDK récupère seul les identifiants temporaires. Vérifiez toujours qui vous êtes :
+
+```bash
+aws sts get-caller-identity
+```
+
+Cette commande affiche le compte, l'utilisateur ou le rôle courant. C'est le premier réflexe quand « ça marche chez moi mais pas dans le pipeline ».
+
+## Les conditions : la précision en plus
+
+Les conditions permettent de dire « oui, mais seulement si… ». Deux exemples très utiles.
+
+**Exiger le MFA** pour une action sensible, comme la suppression d'objets :
+
+```json
+{
+  "Effect": "Deny",
+  "Action": "s3:DeleteObject",
+  "Resource": "arn:aws:s3:::mon-lac-de-donnees/*",
+  "Condition": {
+    "BoolIfExists": { "aws:MultiFactorAuthPresent": "false" }
+  }
+}
+```
+
+**Refuser tout trafic non chiffré** sur un bucket, avec une politique attachée au bucket :
+
+```json
+{
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": "s3:*",
+  "Resource": [
+    "arn:aws:s3:::mon-lac-de-donnees",
+    "arn:aws:s3:::mon-lac-de-donnees/*"
+  ],
+  "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+}
+```
+
+On trouve aussi des conditions sur la région (`aws:RequestedRegion`), l'adresse source (`aws:SourceIp`), ou les étiquettes de ressources, qui permettent un contrôle par attributs (ABAC).
+
+## Cas d'usage data et ML
+
+- **Job Glue ou Spark** : un rôle par pipeline, avec lecture sur la zone source et écriture sur la zone cible uniquement.
+- **SageMaker** : le *rôle d'exécution* accède aux données d'entraînement et au bucket des modèles. Les data scientists ont, eux, le droit de **passer** ce rôle à SageMaker, pas de l'élargir.
+- **Données sensibles** (santé, finance) : bucket chiffré avec KMS, accès limité par rôle, journalisation activée, et séparation des comptes (dev, test, production).
+
+### Le piège `iam:PassRole`
+
+Lancer un job ou un entraînement revient souvent à **confier un rôle** à un service. L'action `iam:PassRole` encadre cela. Sans limite, quelqu'un pourrait confier à un service un rôle bien plus puissant que ses propres droits. On la restreint donc à un rôle précis, et à un service précis :
+
+```json
+{
+  "Effect": "Allow",
+  "Action": "iam:PassRole",
+  "Resource": "arn:aws:iam::123456789012:role/sagemaker-execution-ventes",
+  "Condition": {
+    "StringEquals": { "iam:PassedToService": "sagemaker.amazonaws.com" }
+  }
+}
+```
+
+## Moindre privilège : une méthode réaliste
+
+Personne n'écrit la politique parfaite du premier coup. Une approche qui fonctionne :
+
+1. **Partir large en développement**, dans un compte isolé et sans données réelles.
+2. **Observer** ce qui est réellement utilisé : les journaux **CloudTrail** enregistrent chaque appel d'API.
+3. **Générer une politique** à partir de cette activité avec **IAM Access Analyzer**, puis la relire et la resserrer.
+4. **Tester** avec le simulateur de politiques (console IAM ou `aws iam simulate-principal-policy`).
+5. **Auditer régulièrement** : les informations de « dernier accès » (*last accessed*) montrent les droits jamais utilisés, à retirer.
+
+## Les erreurs les plus fréquentes
+
+- **Utiliser l'utilisateur racine** au quotidien. Il a tous les droits et on ne peut pas les limiter. Activez-lui un MFA, ne créez **aucune clé d'accès** pour lui, et réservez-le aux rares tâches qui l'exigent.
+- **`"Action": "*"` et `"Resource": "*"`** « pour que ça marche ». C'est un administrateur déguisé.
+- **Clés d'accès dans le code, un notebook ou Git.** Utilisez des rôles. Si une clé a fuité, désactivez-la immédiatement, puis supprimez-la.
+- **Un seul rôle pour tout un projet.** Un rôle compromis donne alors accès à tout. Mieux vaut un rôle par charge de travail.
+- **Oublier les `Deny` cachés** : une SCP ou une limite de permissions peut bloquer une action alors que votre politique l'autorise.
+- **Confondre bucket et objets** dans les ARN S3 (voir plus haut).
+- **Ne pas surveiller.** Sans CloudTrail ni alertes, on découvre les abus trop tard.
+
+## Comprendre un « Access Denied »
+
+Quand un appel est refusé, voici l'ordre de lecture :
+
+1. `aws sts get-caller-identity` : suis-je bien le principal que je crois ?
+2. L'**action** et l'**ARN** exacts du message d'erreur sont-ils couverts par une politique ?
+3. Y a-t-il un **`Deny`** (politique de ressource, SCP, limite de permissions, politique de session) ?
+4. Si l'accès traverse deux comptes, **les deux côtés** autorisent-ils ?
+5. Les **conditions** (MFA, IP, région, chiffrement) sont-elles remplies ?
+
+Les nouveaux messages d'erreur indiquent d'ailleurs souvent le type de politique responsable du refus : lisez-les en entier avant de modifier quoi que ce soit.
+
+## À retenir
+
+- IAM décide **qui** peut faire **quoi**, sur **quelles ressources**, **sous quelles conditions**.
+- Tout est refusé par défaut ; un `Deny` explicite l'emporte toujours.
+- Préférez les **rôles** et les **identifiants temporaires** aux clés durables, et **IAM Identity Center** pour les personnes.
+- Appliquez le **moindre privilège**, un rôle par charge de travail, et restreignez `iam:PassRole`.
+- Activez le **MFA**, protégez l'utilisateur racine et surveillez avec **CloudTrail** et **Access Analyzer**.
+- En cas de refus, vérifiez l'identité, l'action, l'ARN, les `Deny` cachés et les conditions.
+
+Dans un prochain article, on verra comment structurer plusieurs comptes AWS avec AWS Organizations et des SCP pour isoler le développement de la production.
