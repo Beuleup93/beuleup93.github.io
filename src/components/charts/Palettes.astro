@@ -1,0 +1,42 @@
+---
+/** Les trois familles de palettes, en pastilles. */
+import ChartFrame from './ChartFrame.astro';
+
+const sequential = ['#e6f0fb', '#b7d3f2', '#7fb0e6', '#4a88d4', '#2a5fb0', '#173f80'];
+const diverging = ['#b3261e', '#d9776f', '#efbab5', '#e8e8e4', '#b5cdea', '#6d9bd4', '#2a5fb0'];
+const groups = [
+  {
+    name: 'Séquentielle',
+    use: 'Une mesure ordonnée : du faible au fort',
+    swatches: sequential,
+  },
+  {
+    name: 'Divergente',
+    use: 'Un écart autour d’une valeur centrale (cible, zéro)',
+    swatches: diverging,
+  },
+  {
+    name: 'Catégorielle',
+    use: 'Des groupes sans ordre : six couleurs au maximum',
+    swatches: [1, 2, 3, 4, 5, 6].map((n) => `var(--chart-${n})`),
+  },
+];
+---
+
+<ChartFrame title="Trois familles de palettes, trois usages">
+  <div class="palettes">
+    {groups.map((g) => (
+      <div class="palette">
+        <div class="palette-head">
+          <strong>{g.name}</strong>
+          <span>{g.use}</span>
+        </div>
+        <div class="palette-row" aria-hidden="true">
+          {g.swatches.map((c) => (
+            <i style={`background:${c}`} />
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</ChartFrame>

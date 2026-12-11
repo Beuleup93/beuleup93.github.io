@@ -184,7 +184,12 @@ test.describe('Thème', () => {
   for (const theme of ['dark', 'light']) {
     test(`thème ${theme} : contrastes AA`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
-      for (const path of ['/', '/thematiques/', '/a-propos/']) {
+      for (const path of [
+        '/',
+        '/thematiques/',
+        '/a-propos/',
+        '/articles/choisir-le-bon-graphique/',
+      ]) {
         await page.goto(path);
         const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
         expect(res.violations, `${path} (${theme})`).toEqual([]);

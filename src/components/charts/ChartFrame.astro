@@ -1,0 +1,35 @@
+---
+/** Cadre commun : titre qui énonce le message, graphique, source, et tableau de données accessible. */
+interface Props {
+  title: string;
+  caption?: string;
+  head?: string[];
+  rows?: (string | number)[][];
+}
+const { title, caption, head, rows } = Astro.props;
+---
+
+<figure class="chart not-prose">
+  <p class="chart-title">{title}</p>
+  <slot />
+  {caption && <figcaption class="chart-caption">{caption}</figcaption>}
+  {head && rows && (
+    <details class="chart-data">
+      <summary>Voir les données</summary>
+      <table>
+        <thead>
+          <tr>
+            {head.map((h) => (
+              <th scope="col">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>{r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  )}
+</figure>

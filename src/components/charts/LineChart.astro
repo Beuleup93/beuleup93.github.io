@@ -1,0 +1,79 @@
+---
+/** Courbe avec aire, dernier point étiqueté et annotation d'un événement. */
+import ChartFrame from './ChartFrame.astro';
+import { fr, niceScale } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  data: { label: string; value: number }[];
+  caption?: string;
+  unit?: string;
+  /** Événement à repérer sur la courbe. */
+  note?: { index: number; text: string };
+  valueHeader?: string;
+}
+const { title, alt, data, caption, unit = '', note, valueHeader = 'Valeur' } = Astro.props;
+
+const W = 480;
+const H = 290;
+const l = 40;
+const r = 44;
+const t = 36;
+const b = 36;
+const scale = niceScale(Math.max(...data.map((d) => d.value)), 4);
+const x = (i: number) => l + ((W - l - r) * i) / (data.length - 1);
+const y = (v: number) => t + (1 - v / scale.top) * (H - t - b);
+const line = data
+  .map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d.value).toFixed(1)}`)
+  .join(' ');
+const area = `${line} L${x(data.length - 1).toFixed(1)} ${y(0)} L${x(0)} ${y(0)} Z`;
+const last = data[data.length - 1]!;
+const anchor = note && note.index > data.length / 2 ? 'end' : 'start';
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Période', valueHeader]}
+  rows={data.map((d) => [d.label, `${fr(d.value, 1)}${unit ? ' ' + unit : ''}`])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    {scale.ticks.map((v) => (
+      <g>
+        <line class="ch-grid" x1={l} x2={W - r} y1={y(v)} y2={y(v)} />
+        <text class="ch-text" x={l - 8} y={y(v) + 5} text-anchor="end">
+          {fr(v)}
+        </text>
+      </g>
+    ))}
+    {data.map(
+      (d, i) =>
+        i % 2 === 0 && (
+          <text class="ch-text" x={x(i)} y={H - 12} text-anchor="middle">
+            {d.label}
+          </text>
+        ),
+    )}
+    <path class="ch-area" d={area} />
+    <path class="ch-line" d={line} />
+    {note && (
+      <g>
+        <line class="ch-note" x1={x(note.index)} x2={x(note.index)} y1={t - 14} y2={y(0)} />
+        <circle class="ch-dot-accent" cx={x(note.index)} cy={y(data[note.index]!.value)} r="5" />
+        <text
+          class="ch-text ch-strong"
+          x={x(note.index) + (anchor === 'end' ? -8 : 8)}
+          y={t - 8}
+          text-anchor={anchor}
+        >
+          {note.text}
+        </text>
+      </g>
+    )}
+    <circle class="ch-dot" cx={x(data.length - 1)} cy={y(last.value)} r="5" />
+    <text class="ch-text ch-strong" x={x(data.length - 1) + 10} y={y(last.value) + 5}>
+      {fr(last.value, 1)}
+    </text>
+  </svg>
+</ChartFrame>

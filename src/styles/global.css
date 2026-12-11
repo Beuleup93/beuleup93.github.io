@@ -30,6 +30,13 @@
   --cat-dev: #ff9f5c;
   --cat-devops: #5eead4;
   --cat-cloud: #7cc4ff;
+  --chart-1: #5ccfff;
+  --chart-2: #ff8fa3;
+  --chart-3: #b6ff5c;
+  --chart-4: #b99cff;
+  --chart-5: #ffc66b;
+  --chart-6: #4fe3b0;
+  --chart-grey: #48516a;
   --cat-securite: #ff7b7b;
   --cat-outils: #c9d3e0;
   --cat-carriere: #ffc66b;
@@ -61,6 +68,13 @@
   --cat-dev: #9a4a00;
   --cat-devops: #0d6e66;
   --cat-cloud: #0b5cad;
+  --chart-1: #0a6a8f;
+  --chart-2: #b01e46;
+  --chart-3: #3d6b0a;
+  --chart-4: #6a3fd1;
+  --chart-5: #8a5a00;
+  --chart-6: #0b6b50;
+  --chart-grey: #bcc2cf;
   --cat-securite: #b3261e;
   --cat-outils: #4d5566;
   --cat-carriere: #8a5a00;
@@ -730,4 +744,202 @@ code,
 pre,
 kbd {
   font-variant-ligatures: none;
+}
+
+/* ---------- Graphiques SVG (générés à la compilation) ---------- */
+.chart {
+  margin: 2rem 0;
+  padding: 1.1rem 1.1rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg-subtle);
+}
+.chart-title {
+  margin: 0 0 0.6rem;
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--fg);
+}
+.chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin-inline: auto;
+}
+.chart-caption {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.chart-row .chart {
+  margin: 0;
+}
+.chart-data {
+  margin-top: 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.chart-data summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 0.15rem 0;
+}
+.chart-data table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+}
+.chart-data th,
+.chart-data td {
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  border-top: 1px solid var(--border);
+  font-weight: 400;
+}
+.chart-data thead th {
+  font-weight: 600;
+  color: var(--fg);
+}
+.chart svg text {
+  font-family: inherit;
+}
+.ch-text {
+  fill: var(--muted);
+  font-size: 13.5px;
+}
+.ch-strong {
+  fill: var(--fg);
+  font-weight: 600;
+}
+.ch-warn {
+  fill: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ch-on-bar {
+  fill: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ch-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.ch-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+.ch-c1 {
+  fill: var(--chart-1);
+}
+.ch-c2 {
+  fill: var(--chart-2);
+}
+.ch-c3 {
+  fill: var(--chart-3);
+}
+.ch-c4 {
+  fill: var(--chart-4);
+}
+.ch-c5 {
+  fill: var(--chart-5);
+}
+.ch-c6 {
+  fill: var(--chart-6);
+}
+.ch-grey {
+  fill: var(--chart-grey);
+}
+.ch-accent {
+  fill: var(--accent);
+}
+.ch-slice {
+  stroke: var(--bg-subtle);
+  stroke-width: 2;
+}
+.ch-area {
+  fill: var(--chart-1);
+  opacity: 0.16;
+}
+.ch-line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ch-dot {
+  fill: var(--chart-1);
+  stroke: var(--bg-subtle);
+  stroke-width: 2;
+}
+.ch-dot-accent {
+  fill: var(--accent);
+  stroke: var(--bg-subtle);
+  stroke-width: 2;
+}
+.ch-note {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+.ch-median {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+.ch-mean {
+  stroke: var(--chart-2);
+  stroke-width: 2.4;
+  stroke-dasharray: 6 4;
+}
+.ch-point {
+  fill: var(--chart-1);
+  fill-opacity: 0.72;
+  stroke: var(--bg-subtle);
+  stroke-width: 1;
+}
+.ch-trend {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.palettes {
+  display: grid;
+  gap: 1rem;
+}
+.palette-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.palette-head strong {
+  color: var(--fg);
+}
+.palette-row {
+  display: flex;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+}
+.palette-row i {
+  flex: 1;
+  height: 2.5rem;
+}
+
+/* Coloration du code, thème clair : l'orange de github-light (#e36209) est sous 4,5:1 sur blanc */
+.astro-code span[style*='--shiki-light:#E36209' i] {
+  --shiki-light: #b04800 !important;
 }

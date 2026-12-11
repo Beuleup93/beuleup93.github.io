@@ -1,0 +1,92 @@
+---
+/** Barres horizontales triées, étiquettes directes, une couleur d'accent optionnelle. */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  data: { label: string; value: number }[];
+  /** Libellés mis en avant (accent) ; les autres passent en gris. */
+  highlight?: string[];
+  caption?: string;
+  /** Texte placé après la valeur (ex. « M€ »). */
+  unit?: string;
+  /** Diviseur appliqué à l'affichage (ex. 1e6 pour des millions). */
+  divisor?: number;
+  digits?: number;
+  /** Couleur unique de la série (1 à 6) quand rien n'est mis en avant. */
+  color?: number;
+  /** Tri : décroissant par défaut. */
+  sort?: boolean;
+  valueHeader?: string;
+}
+const {
+  title,
+  alt,
+  data,
+  highlight,
+  caption,
+  unit = '',
+  divisor = 1,
+  digits = 0,
+  color = 1,
+  sort = true,
+  valueHeader = 'Valeur',
+} = Astro.props;
+
+const rows = sort ? [...data].sort((a, b) => b.value - a.value) : data;
+const W = 480;
+const ROW = 36;
+const BAR = 22;
+const longest = Math.max(...rows.map((r) => r.label.length));
+const left = Math.min(168, Math.round(longest * 7.4 + 14));
+const right = 74;
+const top = 6;
+const H = top + rows.length * ROW + 6;
+const max = Math.max(...rows.map((r) => r.value));
+const px = (v: number) => ((W - left - right) * v) / max;
+const fmt = (v: number) => `${fr(v / divisor, digits)}${unit ? ' ' + unit : ''}`;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Catégorie', valueHeader]}
+  rows={rows.map((r) => [r.label, fmt(r.value)])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <line class="ch-axis" x1={left} x2={left} y1={top} y2={H - 6}></line>
+    {rows.map((r, i) => {
+      const y = top + i * ROW + (ROW - BAR) / 2;
+      const on = !highlight || highlight.includes(r.label);
+      return (
+        <g>
+          <text
+            class={`ch-text ${on && highlight ? 'ch-strong' : ''}`}
+            x={left - 10}
+            y={y + BAR / 2 + 5}
+            text-anchor="end"
+          >
+            {r.label}
+          </text>
+          <rect
+            class={on ? (highlight ? 'ch-accent' : `ch-c${color}`) : 'ch-grey'}
+            x={left}
+            y={y}
+            width={Math.max(2, px(r.value))}
+            height={BAR}
+            rx="3"
+          />
+          <text
+            class={`ch-text ${on && highlight ? 'ch-strong' : ''}`}
+            x={left + px(r.value) + 8}
+            y={y + BAR / 2 + 5}
+          >
+            {fmt(r.value)}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+</ChartFrame>

@@ -1,11 +1,31 @@
 ---
 title: "Visualiser ses données : choisir le bon graphique"
 description: "Un bon graphique répond à une question précise. Arbre de décision, comparatif des types de graphiques, exemples en Python et en R, couleurs, accessibilité et erreurs courantes."
-pubDate: 2026-12-10
+pubDate: 2026-12-03
+updatedDate: 2026-12-11
 category: visualisation
 tags: [dataviz, plotly, ggplot2, power-bi]
 draft: false
 ---
+
+import BarChart from '../../components/charts/BarChart.astro';
+import ColumnChart from '../../components/charts/ColumnChart.astro';
+import LineChart from '../../components/charts/LineChart.astro';
+import Histogram from '../../components/charts/Histogram.astro';
+import ScatterChart from '../../components/charts/ScatterChart.astro';
+import PieChart from '../../components/charts/PieChart.astro';
+import StackedBars from '../../components/charts/StackedBars.astro';
+import Palettes from '../../components/charts/Palettes.astro';
+import ChartRow from '../../components/charts/ChartRow.astro';
+import {
+  ventesParRegion,
+  traficMensuel,
+  delaisLivraison,
+  doseReponse,
+  coutsCloud,
+  ticketsParEquipe,
+  satisfaction,
+} from '../../data/charts';
 
 Un graphique n'est pas une décoration : c'est une **réponse visuelle à une question**. Avant de choisir entre un histogramme, une courbe ou un diagramme circulaire, la première étape consiste à formuler ce que le lecteur doit comprendre en cinq secondes. Cet article propose une méthode simple, des exemples en Python et en R, et une liste des erreurs que l'on retrouve partout.
 
@@ -43,6 +63,80 @@ flowchart TD
 | Part d'un tout             | Barres empilées, treemap          | Camembert à nombreuses tranches         | Au-delà de quelques parts, la lecture devient impossible |
 | Tableau de bord d'indicateurs | Chiffres clés et mini-courbes  | Jauges décoratives                      | Une valeur et une tendance suffisent             |
 
+## Les cinq besoins, en images
+
+Les exemples ci-dessous utilisent des données fictives, mais les réflexes sont ceux d'un vrai projet : un titre qui dit le message, des étiquettes directes, une seule couleur d'accent. Chaque graphique est accompagné de ses données, repliées sous « Voir les données ».
+
+### Comparer des catégories : des barres triées
+
+<BarChart
+  title="L'Île-de-France et Auvergne-Rhône-Alpes réalisent près de la moitié du chiffre d'affaires"
+  alt="Sept régions classées par chiffre d'affaires décroissant, de 4,8 millions d'euros pour l'Île-de-France à 0,9 million pour la Normandie."
+  data={ventesParRegion}
+  highlight={['Île-de-France', 'Auvergne-Rhône-Alpes']}
+  divisor={1e6}
+  digits={1}
+  unit="M€"
+  valueHeader="Chiffre d'affaires"
+  caption="Données fictives, exercice 2026."
+/>
+
+Les barres sont **horizontales** pour que les noms de régions restent lisibles, **triées** pour que le classement saute aux yeux, et la valeur est écrite au bout de chaque barre : plus besoin d'axe ni de légende. Le gris met les deux premières barres en avant sans rien ajouter.
+
+### Suivre une évolution : une courbe
+
+<LineChart
+  title="Le trafic a presque triplé en un an, avec un saut net dès le lancement de la newsletter"
+  alt="Courbe mensuelle du trafic, de 8,2 milliers de visites en janvier à 24,1 en décembre, avec un bond entre mars et avril."
+  data={traficMensuel}
+  unit="milliers de visites"
+  valueHeader="Visites"
+  note={{ index: 3, text: 'Lancement de la newsletter' }}
+  caption="Données fictives, visites mensuelles en milliers."
+/>
+
+Le temps est continu : une **ligne** le montre mieux que des barres. L'annotation répond à la question que le lecteur se pose forcément (« que s'est-il passé en avril ? »), et la dernière valeur est étiquetée directement.
+
+### Comprendre une distribution : un histogramme
+
+<Histogram
+  title="La moyenne (31 h) est tirée par quelques livraisons très lentes : la moitié arrive en moins de 26 h"
+  alt="Histogramme des délais de livraison, asymétrique : la plupart des livraisons arrivent en moins de 48 heures, avec une longue traîne vers la droite. La médiane est plus basse que la moyenne."
+  values={delaisLivraison}
+  binWidth={6}
+  max={108}
+  unit="h"
+  caption="Données fictives, 420 livraisons."
+/>
+
+Une moyenne seule aurait fait croire que « la livraison prend 31 heures ». L'histogramme montre une **forme asymétrique** : la médiane (la valeur du milieu) décrit mieux le cas typique, et la longue traîne à droite raconte les cas à traiter.
+
+### Chercher une relation : un nuage de points
+
+<ScatterChart
+  title="Plus la dose augmente, plus la réponse progresse : la relation est nette (r = 0,91)"
+  alt="Nuage de points croissant entre la dose en milligrammes et la réponse en pourcentage, avec une droite de tendance ascendante."
+  points={doseReponse}
+  xLabel="Dose (mg)"
+  yLabel="Réponse (%)"
+  caption="Données fictives, 64 observations. La droite est une régression linéaire."
+/>
+
+Chaque point est une observation : le nuage montre à la fois la **tendance** (la droite) et la **dispersion** autour d'elle, ce qu'un simple coefficient ne dit pas. Attention tout de même : une corrélation n'est pas une causalité.
+
+### Montrer une composition : des barres empilées à 100 %
+
+<StackedBars
+  title="L'équipe Produit résout 71 % de ses tickets ; la Plateforme en laisse 20 % en attente"
+  alt="Trois barres empilées à 100 % montrant, pour trois équipes, la part de tickets résolus, en cours et en attente."
+  series={ticketsParEquipe.series}
+  colors={[6, 1, 5]}
+  rows={ticketsParEquipe.rows}
+  caption="Données fictives, répartition des tickets par statut."
+/>
+
+Les barres partagent la même base, donc les segments se comparent d'une équipe à l'autre. Un camembert par équipe aurait obligé à comparer des angles.
+
 ## Un même graphique en Python et en R
 
 Comparer le chiffre d'affaires par région, trié, avec les étiquettes lisibles.
@@ -78,7 +172,7 @@ ventes |>
   theme_minimal(base_size = 13)
 ```
 
-Dans les deux cas, on retrouve les mêmes réflexes : **tri par valeur**, **barres horizontales** pour lire les noms sans pencher la tête, **étiquettes directes** plutôt qu'une légende, titre qui dit ce qu'il montre.
+Ces deux extraits produisent le graphique à barres de la section précédente. Dans les deux cas, on retrouve les mêmes réflexes : **tri par valeur**, **barres horizontales** pour lire les noms sans pencher la tête, **étiquettes directes** plutôt qu'une légende, titre qui dit ce qu'il montre.
 
 ## Les outils, selon le contexte
 
@@ -100,6 +194,31 @@ Règle pratique : explorez avec l'outil le plus rapide, publiez avec celui que v
 4. **Ne comptez jamais sur la couleur seule** : environ 8 % des hommes ont une vision des couleurs altérée. Doublez avec des étiquettes, des formes ou des motifs.
 5. **Vérifiez le contraste** du texte et des éléments importants sur le fond.
 
+<Palettes />
+
+Une couleur d'accent sur un fond gris vaut mieux qu'un arc-en-ciel. Même données, deux lectures :
+
+<ChartRow>
+  <BarChart
+    title="Tout en couleur : où regarder ?"
+    alt="Sept barres de chiffre d'affaires par région, toutes de la même couleur vive."
+    data={ventesParRegion}
+    divisor={1e6}
+    digits={1}
+    unit="M€"
+    color={4}
+  />
+  <BarChart
+    title="Un accent : l'Occitanie pèse 2,8 M€"
+    alt="Les mêmes sept barres, en gris, sauf l'Occitanie mise en valeur par la couleur d'accent."
+    data={ventesParRegion}
+    highlight={['Occitanie']}
+    divisor={1e6}
+    digits={1}
+    unit="M€"
+  />
+</ChartRow>
+
 ## Accessibilité et lisibilité
 
 - Un **titre qui énonce le message** (« Les ventes ont doublé depuis mars ») plutôt qu'un titre descriptif (« Ventes par mois »).
@@ -115,6 +234,49 @@ Règle pratique : explorez avec l'outil le plus rapide, publiez avec celui que v
 - **Double axe** : on peut faire « corréler » presque n'importe quoi en jouant sur les échelles.
 - **Trop d'information** : un graphique qui répond à trois questions n'en répond à aucune. Faites-en trois.
 - **Échelle différente d'un graphique à l'autre** quand on veut les comparer.
+
+### Le même jeu de données, deux messages
+
+L'**axe tronqué** transforme trois points d'écart en un bond spectaculaire. À gauche, l'axe démarre à 70 : le T3 paraît trois fois plus haut que le T1. À droite, avec un axe à zéro, l'écart apparaît tel qu'il est.
+
+<ChartRow>
+  <ColumnChart
+    title="Axe tronqué : la satisfaction semble exploser"
+    alt="Trois colonnes de satisfaction, 72, 74 et 76, sur un axe qui démarre à 70 : la dernière colonne paraît trois fois plus haute que la première."
+    data={satisfaction}
+    min={70}
+    max={78}
+    ticks={[70, 74, 78]}
+    color={2}
+    valueHeader="Note sur 100"
+  />
+  <ColumnChart
+    title="Axe à zéro : une hausse modeste et réelle"
+    alt="Les mêmes trois colonnes sur un axe qui démarre à zéro : les hauteurs sont proches, avec une légère progression."
+    data={satisfaction}
+    max={100}
+    ticks={[0, 25, 50, 75, 100]}
+    valueHeader="Note sur 100"
+  />
+</ChartRow>
+
+Même logique pour le **camembert** : sept parts, sept couleurs et une légende à relire sans cesse. Le classement en barres répond en un coup d'œil à « quel poste coûte le plus ? ».
+
+<ChartRow>
+  <PieChart
+    title="Camembert : quel poste pèse le plus ?"
+    alt="Camembert de sept postes de coûts cloud, avec légende. Les parts voisines sont difficiles à comparer."
+    data={coutsCloud}
+  />
+  <BarChart
+    title="Barres : le calcul pèse près du tiers"
+    alt="Les mêmes sept postes de coûts cloud en barres horizontales triées, du calcul à 31 % aux autres à 5 %."
+    data={coutsCloud}
+    highlight={['Calcul', 'Stockage']}
+    unit="%"
+    valueHeader="Part (%)"
+  />
+</ChartRow>
 
 ## Une liste de contrôle avant de publier
 

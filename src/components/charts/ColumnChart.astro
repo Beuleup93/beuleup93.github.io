@@ -1,0 +1,91 @@
+---
+/** Colonnes verticales. `min` permet de montrer volontairement un axe tronqué (mauvaise pratique). */
+import ChartFrame from './ChartFrame.astro';
+import { fr, niceScale } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  data: { label: string; value: number }[];
+  min?: number;
+  max?: number;
+  ticks?: number[];
+  caption?: string;
+  color?: number;
+  /** Colonnes mises en avant (accent). */
+  highlight?: string[];
+  valueHeader?: string;
+}
+const {
+  title,
+  alt,
+  data,
+  min = 0,
+  caption,
+  color = 1,
+  highlight,
+  valueHeader = 'Valeur',
+} = Astro.props;
+
+const dataMax = Math.max(...data.map((d) => d.value));
+const scale = niceScale(dataMax, 4);
+const max = Astro.props.max ?? (min === 0 ? scale.top : dataMax + (dataMax - min) * 0.25);
+const ticks = Astro.props.ticks ?? (min === 0 ? scale.ticks : [min, max]);
+
+const W = 480;
+const H = 290;
+const l = 46;
+const r = 12;
+const t = 22;
+const b = min > 0 ? 56 : 40;
+const ph = H - t - b;
+const band = (W - l - r) / data.length;
+const bw = Math.min(88, band * 0.58);
+const y = (v: number) => t + (1 - (v - min) / (max - min)) * ph;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Catégorie', valueHeader]}
+  rows={data.map((d) => [d.label, fr(d.value, d.value % 1 ? 1 : 0)])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    {ticks.map((v) => (
+      <g>
+        <line class="ch-grid" x1={l} x2={W - r} y1={y(v)} y2={y(v)} />
+        <text class="ch-text" x={l - 8} y={y(v) + 5} text-anchor="end">
+          {fr(v, v % 1 ? 1 : 0)}
+        </text>
+      </g>
+    ))}
+    <line class="ch-axis" x1={l} x2={W - r} y1={y(min)} y2={y(min)} />
+    {data.map((d, i) => {
+      const cx = l + band * i + band / 2;
+      const on = !highlight || highlight.includes(d.label);
+      return (
+        <g>
+          <rect
+            class={on ? (highlight ? 'ch-accent' : `ch-c${color}`) : 'ch-grey'}
+            x={cx - bw / 2}
+            y={y(d.value)}
+            width={bw}
+            height={y(min) - y(d.value)}
+            rx="3"
+          />
+          <text class="ch-text ch-strong" x={cx} y={y(d.value) - 7} text-anchor="middle">
+            {fr(d.value, d.value % 1 ? 1 : 0)}
+          </text>
+          <text class="ch-text" x={cx} y={H - b + 24} text-anchor="middle">
+            {d.label}
+          </text>
+        </g>
+      );
+    })}
+    {min > 0 && (
+      <text class="ch-warn" x={l} y={H - 4}>
+        {`L'axe démarre à ${fr(min)}, pas à 0`}
+      </text>
+    )}
+  </svg>
+</ChartFrame>
