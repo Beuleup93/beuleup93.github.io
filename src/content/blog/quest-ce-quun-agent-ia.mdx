@@ -1,0 +1,49 @@
+---
+title: "Qu'est-ce qu'un agent IA ?"
+description: "Un agent IA ne se contente pas de répondre : il planifie, utilise des outils et s'adapte. Définition, boucle de fonctionnement et limites."
+pubDate: 2026-11-20
+category: agents-ia
+tags: [agents, llm, orchestration]
+draft: true
+cover: ../../assets/blog/agent-cover.jpg
+coverAlt: "Réseau de nœuds reliés sur un dégradé bleu et violet, évoquant plusieurs composants qui coopèrent."
+---
+
+Un **agent IA** est un système qui utilise un modèle de langage pour _décider_ de la suite des opérations, au lieu de suivre un script fixe. Il observe son environnement, choisit une action (souvent un appel d'outil), observe le résultat, puis recommence jusqu'à atteindre son objectif.
+
+## Chatbot, workflow, agent : quelle différence ?
+
+- Un **chatbot** répond à une question, sans agir.
+- Un **workflow** enchaîne des étapes décidées à l'avance, dont certaines appellent un LLM.
+- Un **agent** choisit lui-même les étapes et le moment de s'arrêter.
+
+Plus l'autonomie augmente, plus le système est flexible, mais plus il devient difficile à tester et à borner.
+
+## La boucle d'un agent
+
+```mermaid
+flowchart LR
+  A[Objectif] --> B{Planifier}
+  B --> C[Appeler un outil]
+  C --> D[Observer le résultat]
+  D --> E{Objectif atteint ?}
+  E -- non --> B
+  E -- oui --> F[Réponse finale]
+```
+
+Cette boucle _raisonner → agir → observer_ est le cœur de la plupart des frameworks d'orchestration, comme LangGraph.
+
+## Les briques d'un agent
+
+1. **Un modèle** qui raisonne et décide.
+2. **Des outils** : recherche web, requêtes SQL, API internes, exécution de code.
+3. **Une mémoire** : l'historique de la conversation, et éventuellement un stockage à long terme.
+4. **Des garde-fous** : budget d'étapes, validation humaine, permissions limitées.
+
+## Quand éviter un agent
+
+Si le processus est connu et stable, un workflow classique est plus prévisible, moins cher et plus simple à déboguer. Réservez les agents aux tâches ouvertes, où le chemin ne peut pas être écrit à l'avance.
+
+## À retenir
+
+Un agent, c'est un LLM dans une boucle avec des outils. La difficulté n'est pas de le faire marcher une fois, mais de le rendre **fiable** : évaluations, traces et limites explicites sont indispensables.

@@ -1,0 +1,55 @@
+---
+title: "Pipeline CI/CD minimal avec GitHub Actions"
+description: "Un pipeline de CI/CD complet en moins de quarante lignes : installation, lint, tests, build, puis déploiement automatique depuis la branche main."
+pubDate: 2026-11-27
+category: cicd
+tags: [github-actions, tests, déploiement]
+draft: true
+---
+
+Un bon pipeline commence petit. Voici un socle minimal, lisible en une minute, que l'on peut ensuite enrichir.
+
+## Le workflow
+
+```yaml title=".github/workflows/ci.yml"
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+```
+
+## Ce qu'il faut remarquer
+
+- **`permissions: contents: read`** : le jeton du workflow n'a que les droits nécessaires.
+- **`cache: npm`** : les dépendances sont mises en cache, ce qui accélère les exécutions suivantes.
+- **`node-version-file`** : la version de Node est définie à un seul endroit, dans le dépôt.
+- **`npm ci`** plutôt que `npm install` : installation reproductible depuis le fichier de verrouillage.
+
+## Ajouter le déploiement
+
+Séparez le déploiement dans un second workflow déclenché uniquement sur `main`, avec des permissions dédiées. Ainsi, une pull request ne peut jamais publier le site.
+
+## Bonnes pratiques
+
+1. Échouer vite : lint et tests unitaires avant le build.
+2. Ne jamais mettre de secret dans le dépôt ; utiliser les secrets du dépôt ou l'authentification OIDC.
+3. Épingler les versions des actions, et laisser Dependabot les mettre à jour.

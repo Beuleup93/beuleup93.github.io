@@ -1,0 +1,39 @@
+---
+title: "Valider la qualité des données avant ingestion"
+description: "Contrôler les données à l'entrée évite de propager les erreurs dans tout l'entrepôt. Les contrôles essentiels et comment les mettre en place."
+pubDate: 2026-12-04
+category: data
+tags: [qualité, pipelines, sql]
+draft: true
+---
+
+Corriger une donnée erronée une fois qu'elle est dans l'entrepôt coûte bien plus cher que de la refuser à l'entrée. La validation avant ingestion est la première ligne de défense d'un pipeline fiable.
+
+## Les contrôles de base
+
+| Contrôle        | Question posée                              | Exemple                              | Sévérité |
+| --------------- | ------------------------------------------- | ------------------------------------ | -------- |
+| Schéma          | Les colonnes et les types sont-ils attendus ? | `order_id` est un entier             | Bloquant |
+| Complétude      | Les champs obligatoires sont-ils remplis ?  | `customer_id` jamais nul             | Bloquant |
+| Unicité         | Y a-t-il des doublons ?                     | Une seule ligne par `order_id`       | Bloquant |
+| Plage de valeurs | Les valeurs sont-elles plausibles ?        | `amount` entre 0 et 100 000          | Alerte   |
+| Fraîcheur       | Les données sont-elles à jour ?             | Dernier événement de moins de 24 h   | Alerte   |
+| Volumétrie      | Le volume est-il cohérent avec l'habitude ? | ± 30 % par rapport à la moyenne      | Alerte   |
+
+## Un exemple en SQL
+
+```sql
+-- Lignes rejetées : montant négatif ou client manquant
+SELECT order_id, customer_id, amount
+FROM staging.orders
+WHERE amount < 0
+   OR customer_id IS NULL;
+```
+
+## Bloquer ou alerter ?
+
+Distinguez les contrôles **bloquants** (le lot est mis en quarantaine) des contrôles d'**alerte** (le lot passe, mais une notification part). Un excès de contrôles bloquants finit par paralyser l'équipe ; un excès d'alertes est ignoré.
+
+## À retenir
+
+Validez tôt, versionnez vos règles comme du code, et mesurez le taux de rejet dans le temps : il en dit long sur la santé de vos sources.
