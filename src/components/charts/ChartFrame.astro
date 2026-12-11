@@ -9,7 +9,7 @@ interface Props {
 const { title, caption, head, rows } = Astro.props;
 ---
 
-<figure class="chart not-prose">
+<figure class="chart not-prose" data-pagefind-ignore>
   <p class="chart-title">{title}</p>
   <slot />
   {caption && <figcaption class="chart-caption">{caption}</figcaption>}

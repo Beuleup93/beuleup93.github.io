@@ -1,0 +1,126 @@
+---
+/** Plusieurs courbes sur un même axe, avec seuil et repères d'événements. */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  labels: string[];
+  series: { name: string; values: number[]; color: 'accent' | 'grey' | 'c2' | 'c1' }[];
+  min: number;
+  max: number;
+  step: number;
+  threshold?: { value: number; text: string };
+  marks?: { index: number; text: string; row?: number }[];
+  yLabel?: string;
+  caption?: string;
+}
+const {
+  title,
+  alt,
+  labels,
+  series,
+  min,
+  max,
+  step,
+  threshold,
+  marks = [],
+  yLabel,
+  caption,
+} = Astro.props;
+
+const W = 480;
+const H = 310;
+const l = 50;
+const r = 14;
+const t = 50;
+const b = 44;
+const n = labels.length;
+const x = (i: number) => l + ((W - l - r) * i) / (n - 1);
+const y = (v: number) => t + (1 - (v - min) / (max - min)) * (H - t - b);
+const ticks: number[] = [];
+for (let v = min; v <= max + 1e-9; v += step) ticks.push(Number(v.toPrecision(10)));
+const path = (vals: number[], from = 0) =>
+  vals
+    .map((v, i) =>
+      i < from
+        ? ''
+        : `${i === from || vals[i - 1] === undefined ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`,
+    )
+    .filter(Boolean)
+    .join(' ');
+const cls = (c: string) => `ch-ml-${c}`;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Semaine', ...series.map((s) => `${s.name} (%)`)]}
+  rows={labels.map((lab, i) => [lab, ...series.map((s) => fr(s.values[i]!, 1))])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    {series.map((s, i) => (
+      <g>
+        <line class={`${cls(s.color)}-l`} x1={l + i * 190} x2={l + i * 190 + 22} y1="14" y2="14" />
+        <text class="ch-text" x={l + i * 190 + 30} y="19">
+          {s.name}
+        </text>
+      </g>
+    ))}
+    {ticks.map((v) => (
+      <g>
+        <line class="ch-grid" x1={l} x2={W - r} y1={y(v)} y2={y(v)} />
+        <text class="ch-text" x={l - 8} y={y(v) + 5} text-anchor="end">
+          {fr(v)}
+        </text>
+      </g>
+    ))}
+    {labels.map(
+      (lab, i) =>
+        (i % 5 === 0 || i === n - 1) && (
+          <text class="ch-text" x={x(i)} y={H - b + 22} text-anchor="middle">
+            {lab}
+          </text>
+        ),
+    )}
+    {threshold && (
+      <g>
+        <line class="ch-note" x1={l} x2={W - r} y1={y(threshold.value)} y2={y(threshold.value)} />
+        <text
+          class="ch-text ch-strong ch-halo"
+          x={W - r - 2}
+          y={y(threshold.value) + 18}
+          text-anchor="end"
+        >
+          {threshold.text}
+        </text>
+      </g>
+    )}
+    {marks.map((m) => (
+      <g>
+        <line class="ch-note" x1={x(m.index)} x2={x(m.index)} y1={t - 6} y2={y(min)} />
+        <text
+          class="ch-text ch-strong ch-halo"
+          x={x(m.index) + 6}
+          y={t - 10 - (m.row ?? 0) * 0}
+          text-anchor="start"
+        >
+          {m.text}
+        </text>
+      </g>
+    ))}
+    {series.map((s) => (
+      <path class={cls(s.color)} d={path(s.values)} />
+    ))}
+    {yLabel && (
+      <text
+        class="ch-text"
+        transform={`translate(13 ${(t + H - b) / 2}) rotate(-90)`}
+        text-anchor="middle"
+      >
+        {yLabel}
+      </text>
+    )}
+  </svg>
+</ChartFrame>

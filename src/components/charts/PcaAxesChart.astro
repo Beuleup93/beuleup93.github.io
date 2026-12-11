@@ -1,0 +1,93 @@
+---
+/** Nuage 2D centré avec les deux axes principaux (ACP) et, au choix, la projection des points sur le premier axe. */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  points: { x: number; y: number }[];
+  pc1: number[];
+  pc2: number[];
+  ratios: number[];
+  /** Trace les segments de projection orthogonale sur PC1. */
+  project?: boolean;
+  caption?: string;
+}
+const { title, alt, points, pc1, pc2, ratios, project = false, caption } = Astro.props;
+
+const W = 480;
+const H = 340;
+const S = 296; // côté du repère carré : mêmes échelles en x et en y, indispensable pour une ACP
+const cx = W / 2;
+const cy = H / 2 - 6;
+const R = Math.max(...points.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) * 1.12;
+const k = S / (2 * R);
+const X = (v: number) => cx + v * k;
+const Y = (v: number) => cy - v * k;
+const sd = (u: number[]) =>
+  Math.sqrt(points.reduce((s, p) => s + (p.x * u[0]! + p.y * u[1]!) ** 2, 0) / (points.length - 1));
+const L1 = 2.2 * sd(pc1);
+const L2 = 2.2 * sd(pc2);
+
+function arrow(u: number[], len: number) {
+  const x2 = X(u[0]! * len);
+  const y2 = Y(u[1]! * len);
+  const ang = Math.atan2(y2 - cy, x2 - cx);
+  const h = 11;
+  const a1 = ang + Math.PI - 0.42;
+  const a2 = ang + Math.PI + 0.42;
+  return {
+    x2,
+    y2,
+    head: `${x2},${y2} ${x2 + h * Math.cos(a1)},${y2 + h * Math.sin(a1)} ${x2 + h * Math.cos(a2)},${y2 + h * Math.sin(a2)}`,
+  };
+}
+const a1 = arrow(pc1, L1);
+const a2 = arrow(pc2, L2);
+const feet = points.map((p) => {
+  const t = p.x * pc1[0]! + p.y * pc1[1]!;
+  return { px: X(p.x), py: Y(p.y), fx: X(t * pc1[0]!), fy: Y(t * pc1[1]!) };
+});
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Axe', 'Part de la variance (%)']}
+  rows={[
+    ['PC1', fr(ratios[0]! * 100, 1)],
+    ['PC2', fr(ratios[1]! * 100, 1)],
+  ]}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <rect class="ch-frame" x={cx - S / 2} y={cy - S / 2} width={S} height={S} rx="6" />
+    <line class="ch-grid" x1={cx - S / 2} x2={cx + S / 2} y1={cy} y2={cy} />
+    <line class="ch-grid" x1={cx} x2={cx} y1={cy - S / 2} y2={cy + S / 2} />
+    {project && feet.map((f) => <line class="ch-proj" x1={f.px} y1={f.py} x2={f.fx} y2={f.fy} />)}
+    {points.map((p) => (
+      <circle class="ch-point" cx={X(p.x)} cy={Y(p.y)} r="4.2" />
+    ))}
+    {project && feet.map((f) => <circle class="ch-foot" cx={f.fx} cy={f.fy} r="2.6" />)}
+    <line class="ch-pc1" x1={X(-pc1[0]! * L1)} y1={Y(-pc1[1]! * L1)} x2={a1.x2} y2={a1.y2} />
+    <polygon class="ch-pc1-head" points={a1.head} />
+    <line class="ch-pc2" x1={X(-pc2[0]! * L2)} y1={Y(-pc2[1]! * L2)} x2={a2.x2} y2={a2.y2} />
+    <polygon class="ch-pc2-head" points={a2.head} />
+    <text
+      class="ch-text ch-strong ch-halo"
+      x={a1.x2 + (pc1[0]! >= 0 ? -4 : 4)}
+      y={a1.y2 + (pc1[1]! >= 0 ? -14 : 24)}
+      text-anchor={pc1[0]! >= 0 ? 'end' : 'start'}
+    >
+      {`PC1 · ${fr(ratios[0]! * 100)} %`}
+    </text>
+    <text
+      class="ch-text ch-strong ch-halo"
+      x={a2.x2 + (pc2[0]! >= 0 ? 10 : -10)}
+      y={a2.y2 + (pc2[1]! >= 0 ? -6 : 18)}
+      text-anchor={pc2[0]! >= 0 ? 'start' : 'end'}
+    >
+      {`PC2 · ${fr(ratios[1]! * 100)} %`}
+    </text>
+  </svg>
+</ChartFrame>

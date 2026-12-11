@@ -1,0 +1,83 @@
+---
+/** Deux distributions côte à côte : référence (entraînement) et production, pour illustrer la dérive de données. */
+import ChartFrame from './ChartFrame.astro';
+import { fr, niceScale } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  bins: { label: string; ref: number; prod: number }[];
+  xLabel: string;
+  caption?: string;
+}
+const { title, alt, bins, xLabel, caption } = Astro.props;
+
+const W = 480;
+const H = 300;
+const l = 46;
+const r = 14;
+const t = 40;
+const b = 52;
+const scale = niceScale(Math.max(...bins.flatMap((d) => [d.ref, d.prod])), 4);
+const band = (W - l - r) / bins.length;
+const bw = band * 0.4;
+const y = (v: number) => t + (1 - v / scale.top) * (H - t - b);
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Tranche', 'Entraînement (%)', 'Production (%)']}
+  rows={bins.map((d) => [d.label, fr(d.ref, 1), fr(d.prod, 1)])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <rect class="ch-grey" x={l} y="8" width="14" height="14" rx="3" />
+    <text class="ch-text" x={l + 20} y="20">
+      Entraînement
+    </text>
+    <rect class="ch-accent" x={l + 130} y="8" width="14" height="14" rx="3" />
+    <text class="ch-text" x={l + 150} y="20">
+      Production
+    </text>
+    {scale.ticks.map((v) => (
+      <g>
+        <line class="ch-grid" x1={l} x2={W - r} y1={y(v)} y2={y(v)} />
+        <text class="ch-text" x={l - 8} y={y(v) + 5} text-anchor="end">
+          {fr(v)}
+        </text>
+      </g>
+    ))}
+    {bins.map((d, i) => {
+      const x0 = l + i * band + band * 0.08;
+      return (
+        <g>
+          <rect class="ch-grey" x={x0} y={y(d.ref)} width={bw} height={y(0) - y(d.ref)} rx="2" />
+          <rect
+            class="ch-accent"
+            x={x0 + bw + 1}
+            y={y(d.prod)}
+            width={bw}
+            height={y(0) - y(d.prod)}
+            rx="2"
+          />
+          {i % 2 === 0 && (
+            <text class="ch-text" x={l + i * band} y={H - b + 20} text-anchor="middle">
+              {d.label}
+            </text>
+          )}
+        </g>
+      );
+    })}
+    <line class="ch-axis" x1={l} x2={W - r} y1={y(0)} y2={y(0)} />
+    <text class="ch-text" x={(l + W - r) / 2} y={H - 8} text-anchor="middle">
+      {xLabel}
+    </text>
+    <text
+      class="ch-text"
+      transform={`translate(13 ${(t + y(0)) / 2}) rotate(-90)`}
+      text-anchor="middle"
+    >
+      Part des observations (%)
+    </text>
+  </svg>
+</ChartFrame>

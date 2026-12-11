@@ -1,0 +1,67 @@
+---
+/** Barres de part et d'autre de zéro (poids d'une variable sur une composante, corrélations…). */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  data: { label: string; value: number }[];
+  /** Borne de l'axe (symétrique). */
+  limit?: number;
+  caption?: string;
+  valueHeader?: string;
+}
+const { title, alt, data, limit, caption, valueHeader = 'Poids' } = Astro.props;
+
+const W = 480;
+const ROW = 34;
+const BAR = 20;
+const longest = Math.max(...data.map((d) => d.label.length));
+const left = Math.min(160, Math.round(longest * 7.4 + 14));
+const right = 14;
+const top = 8;
+const H = top + data.length * ROW + 8;
+const lim = limit ?? Math.max(...data.map((d) => Math.abs(d.value))) * 1.15;
+const zero = left + (W - left - right) / 2;
+const scale = (W - left - right) / 2 / lim;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Variable', valueHeader]}
+  rows={data.map((d) => [d.label, fr(d.value, 2)])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <line class="ch-axis" x1={zero} x2={zero} y1={top - 2} y2={H - 6} />
+    {data.map((d, i) => {
+      const y = top + i * ROW + (ROW - BAR) / 2;
+      const w = Math.abs(d.value) * scale;
+      const pos = d.value >= 0;
+      return (
+        <g>
+          <text class="ch-text" x={left - 10} y={y + BAR / 2 + 5} text-anchor="end">
+            {d.label}
+          </text>
+          <rect
+            class={pos ? 'ch-c1' : 'ch-c2'}
+            x={pos ? zero : zero - w}
+            y={y}
+            width={Math.max(2, w)}
+            height={BAR}
+            rx="3"
+          />
+          <text
+            class="ch-text ch-strong"
+            x={pos ? zero + w + 6 : zero - w - 6}
+            y={y + BAR / 2 + 5}
+            text-anchor={pos ? 'start' : 'end'}
+          >
+            {fr(d.value, 2)}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+</ChartFrame>

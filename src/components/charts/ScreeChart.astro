@@ -1,0 +1,70 @@
+---
+/** Éboulis des valeurs propres : variance expliquée par composante et cumul. */
+import ChartFrame from './ChartFrame.astro';
+import { fr } from './utils';
+
+interface Props {
+  title: string;
+  alt: string;
+  /** Parts de variance (somme = 1). */
+  ratios: number[];
+  threshold?: number;
+  caption?: string;
+}
+const { title, alt, ratios, threshold = 0.9, caption } = Astro.props;
+
+const W = 480;
+const H = 300;
+const l = 46;
+const r = 16;
+const t = 22;
+const b = 40;
+const n = ratios.length;
+const band = (W - l - r) / n;
+const bw = Math.min(46, band * 0.6);
+const y = (v: number) => t + (1 - v) * (H - t - b);
+const cum = ratios.reduce<number[]>((a, v) => [...a, (a[a.length - 1] ?? 0) + v], []);
+const cx = (i: number) => l + band * i + band / 2;
+const path = cum.map((c, i) => `${i ? 'L' : 'M'}${cx(i).toFixed(1)} ${y(c).toFixed(1)}`).join(' ');
+const reach = cum.findIndex((c) => c >= threshold) + 1;
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={['Composante', 'Variance (%)', 'Cumul (%)']}
+  rows={ratios.map((v, i) => [`CP${i + 1}`, fr(v * 100, 1), fr(cum[i]! * 100, 1)])}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+      <g>
+        <line class="ch-grid" x1={l} x2={W - r} y1={y(v)} y2={y(v)} />
+        <text class="ch-text" x={l - 8} y={y(v) + 5} text-anchor="end">{`${v * 100}`}</text>
+      </g>
+    ))}
+    <line class="ch-note" x1={l} x2={W - r} y1={y(threshold)} y2={y(threshold)} />
+    <text class="ch-text ch-strong" x={W - r} y={y(threshold) + 18} text-anchor="end">
+      {`Seuil ${fr(threshold * 100)} %`}
+    </text>
+    {ratios.map((v, i) => (
+      <g>
+        <rect class="ch-c1" x={cx(i) - bw / 2} y={y(v)} width={bw} height={y(0) - y(v)} rx="3" />
+        {v >= 0.1 && (
+          <text class="ch-on-bar" x={cx(i)} y={y(v) + 24} text-anchor="middle">
+            {`${fr(v * 100)}`}
+          </text>
+        )}
+        {v >= 0.03 && v < 0.1 && (
+          <text class="ch-text ch-strong" x={cx(i)} y={y(v) - 8} text-anchor="middle">
+            {`${fr(v * 100)}`}
+          </text>
+        )}
+        <text class="ch-text" x={cx(i)} y={H - b + 22} text-anchor="middle">{`CP${i + 1}`}</text>
+      </g>
+    ))}
+    <path class="ch-cum" d={path} />
+    {cum.map((c, i) => (
+      <circle class={i + 1 === reach ? 'ch-dot-accent' : 'ch-dot'} cx={cx(i)} cy={y(c)} r="4.5" />
+    ))}
+  </svg>
+</ChartFrame>

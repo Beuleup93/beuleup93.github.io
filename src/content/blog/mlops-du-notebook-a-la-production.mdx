@@ -1,0 +1,431 @@
+---
+title: "MLOps : du notebook à la production, l'essentiel pour déployer et maintenir ses modèles"
+description: "Cycle de vie, versioning, pipelines, suivi d'expériences, tests, CI/CD/CT, déploiement, monitoring de la dérive et réentraînement : le guide MLOps complet, avec code et graphiques."
+pubDate: 2026-11-19
+category: mlops
+tags: [mlops, mlflow, déploiement, monitoring, dérive]
+draft: false
+---
+
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import DriftChart from '../../components/charts/DriftChart.astro';
+import { drift, decay, mlopsStats } from '../../data/mlops';
+
+Entraîner un bon modèle dans un notebook, c'est la partie visible. Le faire tourner de façon **fiable**, **reproductible** et **surveillée** pendant des mois, c'est un autre métier : le **MLOps**. Cet article en donne l'essentiel : ce qui change par rapport au DevOps classique, les briques à mettre en place, comment déployer, comment surveiller la dérive et quand réentraîner.
+
+## Pourquoi le MLOps existe
+
+Un modèle en production n'est qu'une petite partie d'un système plus vaste : collecte et validation des données, extraction de variables, serveur de prédiction, supervision, gestion des versions. Le code du modèle y représente souvent la fraction la plus modeste. Les problèmes classiques d'un projet qui reste au stade du notebook :
+
+- **« Ça marchait sur mon poste »** : environnement, version des bibliothèques, graine aléatoire non fixés.
+- **Impossible de refaire** le modèle d'il y a six mois : quelles données, quel code, quels paramètres ?
+- **Le modèle se dégrade en silence** : aucune erreur n'apparaît, les prédictions deviennent simplement moins bonnes.
+- **Déploiement manuel et risqué** : un fichier copié à la main, aucun retour arrière.
+- **Aucune responsabilité claire** entre data scientists, ingénieurs et équipes métier.
+
+Le MLOps applique au machine learning les pratiques éprouvées du DevOps (automatisation, tests, intégration continue, supervision) en y ajoutant ce qui est propre au ML : **les données** et **les modèles** sont des artefacts à versionner, tester et surveiller au même titre que le code.
+
+## Ce qui change par rapport au DevOps classique
+
+| | Logiciel classique | Système de machine learning |
+| --- | --- | --- |
+| **Ce qui définit le comportement** | Le code | Le code **et** les données **et** les paramètres d'entraînement |
+| **Ce que l'on versionne** | Le code | Code, données, modèles, configuration, environnement |
+| **Tests** | Le résultat est déterministe : attendu ou non | Le résultat est statistique : seuils de métriques, tests par segments |
+| **Panne typique** | Erreur ou plantage visible | **Dégradation silencieuse** des prédictions |
+| **Pourquoi ça casse** | Un changement de code | Un changement du **monde** (les données évoluent) |
+| **Livrable** | Un binaire ou un service | Un pipeline qui produit un modèle, puis un service |
+| **Mise à jour** | Quand le code change | Aussi quand les données changent (réentraînement) |
+
+La conséquence principale : un modèle en production **vieillit**, même si personne ne touche au code. La supervision et le réentraînement ne sont pas des options.
+
+## Le cycle de vie d'un modèle
+
+```mermaid
+flowchart LR
+  A["Cadrage et métrique"] --> B["Données"]
+  B --> C["Variables"]
+  C --> D["Entraînement"]
+  D --> E["Évaluation"]
+  E --> F["Déploiement"]
+  F --> G["Supervision"]
+  G --> H{"Dérive ou baisse de performance ?"}
+  H -- oui --> B
+  H -- non --> G
+```
+
+Ce n'est pas une ligne droite mais une **boucle** : la supervision alimente de nouveaux entraînements. L'objectif du MLOps est de rendre chaque tour de boucle **rapide, sûr et traçable**.
+
+## Les briques de base
+
+### 1. Tout versionner
+
+Pour reproduire un modèle, il faut retrouver exactement ce qui l'a produit.
+
+| Élément | Comment le versionner |
+| --- | --- |
+| **Code** | Git, avec revue de code et branches |
+| **Données** | DVC, instantanés d'un lac de données ou d'un entrepôt (voyage dans le temps), identifiants de partitions |
+| **Modèles** | Registre de modèles (MLflow, SageMaker, Vertex AI, Azure ML) avec versions et alias |
+| **Environnement** | Fichier de dépendances verrouillé, image Docker |
+| **Configuration** | Fichiers de paramètres versionnés, jamais codés en dur |
+| **Aléa** | Graines fixées (`random_state`), consignées avec l'exécution |
+
+Une règle simple : **chaque modèle doit pouvoir être relié à un commit Git, à une version de données et à une configuration**.
+
+### 2. Des pipelines reproductibles
+
+Un notebook est excellent pour explorer, mauvais pour produire. On transforme le travail en **étapes** enchaînées dans un pipeline : validation des données, préparation, entraînement, évaluation, enregistrement. Chaque étape est :
+
+- **isolée** : entrées et sorties explicites ;
+- **idempotente** : la relancer produit le même résultat ;
+- **paramétrée** : pas de chemin ou de constante en dur.
+
+On les orchestre avec Airflow, Prefect, Dagster, Kubeflow Pipelines ou les services gérés (SageMaker Pipelines, Vertex AI Pipelines, Azure ML). L'outil compte moins que la discipline : des étapes petites, testables et rejouables.
+
+### 3. Suivre les expériences et enregistrer les modèles
+
+Sans traçabilité, on compare des modèles « de mémoire ». Un outil de suivi (**MLflow** est le plus répandu) enregistre pour chaque exécution les paramètres, les métriques et les artefacts, puis un **registre** gère les versions candidates et celle qui est en production.
+
+```python title="suivi_mlflow.py"
+import mlflow
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("churn")
+
+params = {"n_estimators": 300, "max_depth": 8, "random_state": 0}
+
+with mlflow.start_run(run_name="rf-baseline") as run:
+    model = RandomForestClassifier(**params).fit(X_train, y_train)
+    auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])
+
+    mlflow.log_params(params)
+    mlflow.log_metric("auc_test", auc)
+    mlflow.set_tag("data_version", "2026-11-01")
+    # Selon la version de MLflow, le nom de l'artefact se passe en 2e argument
+    # (artifact_path) ou via `name=` : voir la documentation de votre version.
+    mlflow.sklearn.log_model(model, "model")
+
+# Enregistrer cette exécution comme version candidate dans le registre
+mlflow.register_model(f"runs:/{run.info.run_id}/model", "churn-classifier")
+```
+
+Dans le registre, on promeut une version en lui attribuant un **alias** (par exemple `champion`) : le service de prédiction charge « le champion » sans connaître le numéro de version, et un retour arrière consiste à déplacer l'alias.
+
+### 4. Cohérence entre entraînement et production
+
+Le piège le plus sournois est le **training-serving skew** : les variables sont calculées d'une manière à l'entraînement (en SQL ou pandas sur l'historique) et d'une autre en production (en code applicatif, en temps réel). Les deux divergent subtilement et le modèle se comporte mal.
+
+Les remèdes : **une seule définition** des variables, réutilisée aux deux endroits (bibliothèque partagée, ou *feature store* comme Feast), et des tests qui comparent les valeurs calculées des deux côtés sur un échantillon.
+
+### 5. Tester : code, données et modèle
+
+Les tests d'un système ML se situent à trois niveaux.
+
+**Les données** : schéma, plages, valeurs manquantes, doublons, fraîcheur. Une validation automatique bloque le pipeline avant l'entraînement.
+
+```python title="tests_donnees.py"
+import pandera as pa
+
+schema = pa.DataFrameSchema(
+    {
+        "anciennete_mois": pa.Column(int, pa.Check.in_range(0, 600)),
+        "montant_mensuel": pa.Column(float, pa.Check.ge(0), nullable=False),
+        "nb_appels_support": pa.Column(int, pa.Check.ge(0)),
+    },
+    unique=["client_id"],
+)
+
+schema.validate(df)  # lève une exception si une règle est violée
+```
+
+**Le code** : tests unitaires des fonctions de préparation, comme n'importe quel projet (pytest).
+
+**Le modèle** : une barre de qualité à franchir avant tout déploiement, et des tests de comportement.
+
+```python title="tests_modele.py"
+from sklearn.metrics import roc_auc_score
+
+def test_auc_minimal(model, X_test, y_test):
+    auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])
+    assert auc >= 0.80, f"AUC trop basse : {auc:.3f}"
+
+def test_pas_de_regression_par_segment(model, X_test, y_test, segments):
+    # La performance ne doit pas s'effondrer sur un segment particulier
+    for nom, masque in segments.items():
+        auc = roc_auc_score(y_test[masque], model.predict_proba(X_test[masque])[:, 1])
+        assert auc >= 0.70, f"Segment {nom} : AUC {auc:.3f}"
+
+def test_monotonie(model, client_type):
+    # Toutes choses égales, plus d'appels au support ne doit pas faire baisser le risque
+    bas = model.predict_proba([{**client_type, "nb_appels_support": 0}])[0][1]
+    haut = model.predict_proba([{**client_type, "nb_appels_support": 10}])[0][1]
+    assert haut >= bas
+```
+
+### 6. CI, CD et CT
+
+Trois automatismes complémentaires :
+
+- **CI (intégration continue)** : à chaque modification, on exécute lint, tests de code et de données, et un entraînement rapide sur un échantillon pour vérifier que le pipeline tourne.
+- **CD (déploiement continu)** : on construit l'image, on la publie et on déploie après validation.
+- **CT (entraînement continu)** : le pipeline d'entraînement se déclenche seul (calendrier, nouvelles données, dérive détectée) et ne promeut un modèle que s'il bat le modèle en place.
+
+```yaml title=".github/workflows/ml-ci.yml"
+name: ML CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: pytest tests/ -q          # tests de code et de données
+      - run: python train.py --sample 2000 --check-metrics   # pipeline sur un échantillon
+```
+
+## Déployer un modèle
+
+### Choisir le mode de service
+
+| Mode | Principe | Quand l'utiliser |
+| --- | --- | --- |
+| **Batch** | Le modèle score un lot de données à intervalles réguliers | Scores quotidiens, rapports, campagnes |
+| **Temps réel (API)** | Une requête, une prédiction en millisecondes | Recommandation, détection de fraude, formulaires |
+| **Streaming** | Prédictions sur un flux d'événements | Capteurs, journaux, transactions |
+| **Embarqué** | Le modèle tourne sur l'appareil | Mobile, objets connectés, faible connectivité |
+
+Commencez par le **batch** quand le besoin le permet : c'est le plus simple à exploiter, à tester et à surveiller. N'ouvrez une API temps réel que si la latence l'exige.
+
+### Un service de prédiction minimal
+
+```python title="app.py"
+import joblib
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+MODEL_VERSION = "churn-classifier/7"
+model = joblib.load("model.joblib")
+app = FastAPI(title="API de prédiction du churn")
+
+
+class Client(BaseModel):
+    anciennete_mois: int = Field(ge=0, le=600)
+    nb_appels_support: int = Field(ge=0)
+    montant_mensuel: float = Field(ge=0)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_version": MODEL_VERSION}
+
+
+@app.post("/predict")
+def predict(c: Client):
+    x = [[c.anciennete_mois, c.nb_appels_support, c.montant_mensuel]]
+    proba = float(model.predict_proba(x)[0][1])
+    return {"churn_proba": round(proba, 4), "model_version": MODEL_VERSION}
+```
+
+Trois bonnes pratiques visibles ici : **validation des entrées** (le schéma rejette ce qui est absurde), **point de santé** pour l'orchestrateur, et **version du modèle renvoyée** avec chaque réponse, indispensable pour déboguer.
+
+```dockerfile title="Dockerfile"
+FROM python:3.12-slim
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app.py model.joblib ./
+
+# Ne pas exécuter en administrateur
+RUN useradd --create-home appuser
+USER appuser
+
+EXPOSE 8000
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+> **Sécurité.** Les fichiers `pickle` (et donc souvent `joblib`) **exécutent du code** à la lecture. Ne chargez jamais un modèle venant d'une source non fiable. Pour les échanges, préférez un format neutre (ONNX, par exemple), ou signez et contrôlez vos artefacts.
+
+### Déployer sans prendre de risque
+
+Un nouveau modèle ne remplace pas l'ancien d'un coup. Quatre stratégies courantes :
+
+| Stratégie | Principe | Risque pris |
+| --- | --- | --- |
+| **Shadow** (ombre) | Le nouveau modèle reçoit le trafic réel et prédit, mais ses réponses ne sont **pas** utilisées | Nul pour l'utilisateur ; coût de calcul doublé |
+| **Canary** | Une petite part du trafic (5 %, puis 25 %…) va au nouveau modèle | Limité à cette part |
+| **Blue-green** | Deux environnements complets ; on bascule d'un coup, avec retour immédiat | Faible, mais infrastructure doublée |
+| **Test A/B** | Deux modèles servent deux groupes comparables, on mesure l'effet métier | Limité ; demande du volume et du temps |
+
+Dans tous les cas, prévoyez un **retour arrière** en une action (déplacer l'alias du registre, re-router le trafic).
+
+## Surveiller : la partie que l'on oublie
+
+Un déploiement réussi n'est que le début. La supervision d'un modèle comprend **quatre couches** :
+
+1. **L'infrastructure** : latence, taux d'erreur, mémoire, disponibilité (comme n'importe quel service).
+2. **Les données** : valeurs manquantes, plages, volumes, fraîcheur, **dérive** des variables d'entrée.
+3. **Le modèle** : distribution des prédictions et, dès que les vraies valeurs sont connues, la **performance réelle**.
+4. **Le métier** : l'effet sur l'indicateur qui compte vraiment (taux de conversion, pertes évitées).
+
+### Les trois formes de dérive
+
+- **Dérive des données** (*data drift*) : la distribution des variables d'entrée change (une nouvelle population de clients, un capteur recalibré).
+- **Dérive du concept** (*concept drift*) : la **relation** entre les variables et la cible change (le comportement d'achat évolue après une crise).
+- **Dérive des étiquettes** : la proportion de chaque classe change (la fraude augmente).
+
+Comment la mesurer sur une variable ? On compare la distribution **de référence** (celle de l'entraînement) à la distribution **récente** de production.
+
+<DriftChart
+  title={`La distribution en production s'est décalée : PSI = ${mlopsStats.psi}, KS = ${mlopsStats.ks}`}
+  alt="Deux histogrammes superposés d'une même variable : celui de la production est décalé vers la droite et plus étalé que celui de l'entraînement."
+  bins={drift.bins}
+  xLabel="Montant mensuel (€)"
+  caption="Simulation : 3 000 observations en entraînement, 3 000 en production. PSI et statistique de Kolmogorov-Smirnov calculés sur ces données."
+/>
+
+Deux indicateurs courants :
+
+- Le **PSI** (*Population Stability Index*) compare les proportions par tranche. Repère usuel : **inférieur à 0,1** = stable, **entre 0,1 et 0,25** = à surveiller, **supérieur à 0,25** = changement important. Ce sont des conventions de terrain, à adapter à votre contexte.
+- Le **test de Kolmogorov-Smirnov** mesure l'écart maximal entre les deux fonctions de répartition ; sa p-valeur indique si l'écart est statistiquement significatif (avec de gros volumes, tout devient « significatif » : regardez surtout la taille de l'écart).
+
+```python title="derive.py"
+import numpy as np
+from scipy.stats import ks_2samp
+
+
+def psi(reference, actual, bins=10, eps=1e-6):
+    """Population Stability Index, tranches définies sur la référence."""
+    bornes = np.quantile(reference, np.linspace(0, 1, bins + 1))
+    bornes[0], bornes[-1] = -np.inf, np.inf
+    ref = np.histogram(reference, bornes)[0] / len(reference)
+    act = np.histogram(actual, bornes)[0] / len(actual)
+    ref, act = np.clip(ref, eps, None), np.clip(act, eps, None)
+    return float(np.sum((act - ref) * np.log(act / ref)))
+
+
+stat, p = ks_2samp(train["montant_mensuel"], prod["montant_mensuel"])
+print(f"PSI = {psi(train['montant_mensuel'], prod['montant_mensuel']):.3f}")
+print(f"KS  = {stat:.3f} (p = {p:.4f})")
+```
+
+### La dégradation : la mesurer avant de la subir
+
+La performance réelle n'est connue qu'avec **retard** : on ne sait si un client a quitté l'entreprise que plusieurs semaines après la prédiction. D'où l'importance de surveiller la dérive des entrées comme **signal précoce**, en attendant les étiquettes.
+
+<MultiLineChart
+  title={`Sans réentraînement, la précision tombe à ${mlopsStats.finalSans} % ; avec un réentraînement déclenché, elle remonte à ${mlopsStats.finalAvec} %`}
+  alt="Deux courbes hebdomadaires de précision. Les deux baissent jusqu'à la semaine 14 ; ensuite la courbe sans réentraînement continue de chuter tandis que celle avec réentraînement remonte au-dessus de 90 %."
+  labels={decay.labels}
+  series={[
+    { name: 'Sans réentraînement', values: decay.sans, color: 'c2' },
+    { name: 'Avec réentraînement', values: decay.avec, color: 'accent' },
+  ]}
+  min={70}
+  max={95}
+  step={5}
+  threshold={{ value: 85, text: 'Seuil d’alerte : 85 %' }}
+  marks={[{ index: decay.retrainWeek - 1, text: `Réentraînement S${decay.retrainWeek}` }]}
+  yLabel="Précision (%)"
+  caption="Simulation illustrative : une dérive apparaît vers la semaine 10 ; l'alerte se déclenche quand la précision passe sous 85 %."
+/>
+
+## Réentraîner : quand et comment
+
+Trois déclencheurs possibles, souvent combinés :
+
+- **Un calendrier** (chaque semaine, chaque mois) : simple et prévisible, mais parfois inutile ou trop tardif.
+- **Un seuil de performance ou de dérive** (voir le graphique) : réactif, il demande une bonne supervision.
+- **L'arrivée de nouvelles données** en quantité suffisante.
+
+Le réentraînement automatique doit rester **encadré** :
+
+1. Le pipeline entraîne un modèle **candidat** sur les données récentes.
+2. Il le compare au **champion** actuel sur le même jeu de validation.
+3. Il ne le promeut que s'il fait **mieux** (ou au moins aussi bien) et passe tous les tests.
+4. Il déploie en **canary** et surveille avant de généraliser.
+5. Il garde le champion précédent disponible pour un **retour arrière**.
+
+Un modèle réentraîné aveuglément sur des données corrompues peut être pire que l'ancien : la validation des données en amont est la première protection.
+
+## Les niveaux de maturité
+
+On décrit souvent trois paliers, inspirés des pratiques popularisées par les grands fournisseurs de cloud.
+
+| Niveau | Description | Caractéristiques |
+| --- | --- | --- |
+| **0 : manuel** | Tout se fait à la main, dans des notebooks | Déploiement ponctuel, aucun suivi, peu de reproductibilité |
+| **1 : pipeline d'entraînement automatisé** | L'entraînement est un pipeline rejouable, avec validation et registre | Entraînement continu possible, suivi des expériences, modèles versionnés |
+| **2 : CI/CD complet** | Le code des pipelines est lui-même testé, intégré et déployé automatiquement | Livraisons fréquentes et sûres, supervision et réentraînement bouclés |
+
+Ne visez pas le niveau 2 dès le premier projet : **montez d'un cran à la fois**, selon la criticité du modèle et la fréquence de mise à jour.
+
+## Gouvernance, sécurité et conformité
+
+- **Traçabilité** : pour chaque prédiction importante, savoir quel modèle, quelle version et quelles données l'ont produite.
+- **Documentation** : une fiche par modèle (objectif, données, métriques, limites connues, usages interdits).
+- **Explicabilité et équité** : mesurer la performance par segments, expliquer les décisions quand la réglementation ou le métier l'exige.
+- **Données personnelles** : minimisation, durées de conservation, droits des personnes (RGPD). Un modèle peut mémoriser des informations sur ses données d'entraînement.
+- **Secrets et accès** : aucun mot de passe ni clé dans le code ; rôles à droits minimaux pour les pipelines. Sur AWS, voir l'article sur [IAM et le moindre privilège](/articles/iam-aws-comprendre-et-securiser-les-acces/).
+- **Chaîne d'approvisionnement** : dépendances verrouillées, images analysées, artefacts de modèles contrôlés (voir l'avertissement sur `pickle`).
+- **Coûts** : surveiller le coût d'entraînement et d'inférence, arrêter les ressources inutilisées.
+
+## Quels outils pour quel besoin ?
+
+| Besoin | Exemples |
+| --- | --- |
+| Suivi d'expériences et registre | MLflow, Weights & Biases, registres des plateformes cloud |
+| Versionnement des données | DVC, lakehouse avec voyage dans le temps (Delta Lake, Iceberg) |
+| Orchestration de pipelines | Airflow, Prefect, Dagster, Kubeflow, SageMaker Pipelines, Vertex AI Pipelines |
+| Validation des données | Great Expectations, pandera |
+| Variables partagées | Feast, feature stores des plateformes |
+| Service de modèles | FastAPI, BentoML, KServe, Seldon, services gérés |
+| Supervision et dérive | Evidently, whylogs, Prometheus et Grafana |
+| Plateformes tout-en-un | SageMaker, Vertex AI, Azure ML, Databricks |
+
+Il n'existe pas de pile idéale. Une équipe de trois personnes avec Git, MLflow, un orchestrateur et Docker ira déjà très loin. Choisissez ce que votre organisation sait **exploiter**.
+
+## Par où commencer ?
+
+1. **Versionner** le code, les paramètres et l'environnement ; fixer les graines.
+2. **Sortir du notebook** : un script ou un pipeline qui part des données brutes et produit le modèle d'une seule commande.
+3. **Suivre les expériences** et enregistrer chaque modèle avec ses métriques.
+4. **Ajouter des tests** : validation des données, barre de qualité du modèle.
+5. **Conteneuriser** et déployer d'abord en **batch** ou en **canary**.
+6. **Surveiller** les données et la performance, avec des alertes.
+7. **Automatiser** le réentraînement, avec champion contre candidat.
+
+## Les erreurs les plus fréquentes
+
+- **Mettre en production sans plan de supervision** : le modèle se dégrade et personne ne le voit.
+- **Optimiser la métrique de laboratoire** au lieu de l'indicateur métier.
+- **Oublier le training-serving skew** : variables calculées différemment des deux côtés.
+- **Ne pas figer les données** : on ne peut plus reproduire ni expliquer un résultat.
+- **Réentraîner automatiquement sans garde-fous** : un jeu de données corrompu devient un modèle corrompu.
+- **Déployer sans retour arrière**.
+- **Construire trop tôt une usine à gaz** : une plateforme complexe pour un seul modèle.
+- **Charger des fichiers `pickle` de sources non fiables**.
+
+## À retenir
+
+- Le **MLOps** applique au ML l'automatisation et la rigueur du DevOps, en versionnant aussi **les données et les modèles**.
+- Un modèle **vieillit** : la dégradation est silencieuse, la supervision et le réentraînement font partie du produit.
+- Les briques essentielles : **versioning**, **pipelines reproductibles**, **suivi d'expériences et registre**, **tests** (données, code, modèle), **CI/CD/CT**.
+- On déploie progressivement (shadow, canary, blue-green) et l'on prévoit toujours un **retour arrière**.
+- On surveille **l'infrastructure, les données, le modèle et le métier**, avec des indicateurs de dérive (PSI, KS) comme signal précoce.
+- Avancez par paliers : mieux vaut un pipeline simple, testé et supervisé qu'une plateforme ambitieuse que personne ne maîtrise.

@@ -1,0 +1,369 @@
+---
+title: "Réduction de dimension : comprendre l'ACP, le t-SNE et UMAP simplement"
+description: "Pourquoi réduire le nombre de variables, comment fonctionne l'ACP pas à pas, quand préférer t-SNE ou UMAP, et les pièges à éviter. Avec des graphiques calculés sur de vraies données."
+pubDate: 2026-12-11
+category: ml
+tags: [réduction-de-dimension, acp, t-sne, umap, scikit-learn]
+draft: false
+---
+
+import LineChart from '../../components/charts/LineChart.astro';
+import PcaAxesChart from '../../components/charts/PcaAxesChart.astro';
+import ScreeChart from '../../components/charts/ScreeChart.astro';
+import DivergingBars from '../../components/charts/DivergingBars.astro';
+import ClassScatter from '../../components/charts/ClassScatter.astro';
+import ChartRow from '../../components/charts/ChartRow.astro';
+import {
+  concentration,
+  demo2d,
+  ratios,
+  logements,
+  scoresPoints,
+  clusters,
+  loadings,
+  stats,
+} from '../../data/ml';
+
+Un jeu de données de 8 colonnes se lit encore. À 80, 800 ou 8 000 colonnes, on ne voit plus rien, les modèles deviennent lents et fragiles, et les distances entre points perdent leur sens. La **réduction de dimension** consiste à résumer beaucoup de variables en un petit nombre, en perdant le moins d'information possible.
+
+Cet article explique l'idée sans jargon, puis détaille les trois méthodes que l'on rencontre partout : l'**ACP** (analyse en composantes principales), le **t-SNE** et **UMAP**. Tous les graphiques sont calculés à la compilation du site, sur des jeux de données générés : ce sont de vrais résultats, pas des schémas dessinés à la main.
+
+## L'intuition : une ombre qui garde l'essentiel
+
+Imaginez un objet en 3D, par exemple une théière, et une lampe qui projette son ombre sur un mur. L'ombre est en 2D : on a perdu une dimension. Selon l'angle de la lampe, l'ombre est reconnaissable (vue de profil) ou inutile (vue de dessus, un simple rond).
+
+La réduction de dimension cherche **le meilleur angle** : celui qui conserve le plus d'information. Trois questions guident ensuite le choix de la méthode :
+
+- Que veut-on conserver ? La **variance** globale, les **voisinages** locaux, ou la séparation entre classes ?
+- A-t-on besoin d'**interpréter** les nouveaux axes ?
+- Doit-on pouvoir **projeter de nouvelles données** plus tard ?
+
+## Pourquoi réduire ? La malédiction de la dimension
+
+Quand le nombre de variables augmente, l'espace se « vide » : pour garder la même densité de points, il faudrait un nombre de données qui explose. Conséquence très concrète : **les distances se ressemblent toutes**. Or beaucoup d'algorithmes (k plus proches voisins, clustering, SVM à noyau) reposent sur la notion de « proche » et de « loin ».
+
+Une petite expérience le montre. On tire 60 points au hasard dans un cube de dimension `d`, et on compare, pour chaque point, son voisin le plus proche et son voisin le plus éloigné. Le rapport `(plus éloigné − plus proche) / plus proche` mesure le contraste entre les distances.
+
+<LineChart
+  title={`Le contraste entre « proche » et « loin » s'effondre : ${stats.conc2} en 2 dimensions, ${stats.conc1000} en 1 000`}
+  alt="Courbe décroissante : le contraste relatif des distances passe d'environ 14 en dimension 2 à moins de 0,1 en dimension 1000."
+  data={concentration}
+  unit=""
+  valueHeader="Contraste des distances"
+  digits={2}
+  caption="Simulation : 60 points uniformes dans [0, 1]^d, moyenne sur 12 points de référence. Axe horizontal : nombre de dimensions (échelle non linéaire)."
+/>
+
+En dimension 2, le point le plus lointain est plusieurs fois plus loin que le plus proche. En dimension 1 000, **tous les points sont à peu près à la même distance** : la notion de voisin ne veut plus rien dire.
+
+Réduire la dimension apporte donc plusieurs gains :
+
+- **Moins de surapprentissage** : moins de paramètres à ajuster, moins de bruit à mémoriser.
+- **Des calculs plus rapides** et des modèles plus légers.
+- **Des variables corrélées regroupées** : on évite de compter dix fois la même information.
+- **La visualisation** : seules 2 ou 3 dimensions tiennent sur un écran.
+
+## Sélectionner ou transformer ?
+
+Il existe deux grandes familles, à ne pas confondre.
+
+| Famille | Principe | Exemples | Avantage | Limite |
+| --- | --- | --- | --- | --- |
+| **Sélection de variables** | On **garde** un sous-ensemble des colonnes d'origine | Seuil de variance, corrélation, Lasso, importance par arbres | Les variables restent interprétables | On jette tout ce qui n'est pas retenu |
+| **Extraction linéaire** | On **fabrique** de nouvelles variables par combinaisons linéaires | ACP, LDA, SVD tronquée | Rapide, reproductible, projection de nouvelles données | Ne voit que les structures « droites » |
+| **Extraction non linéaire** | On cherche une représentation qui respecte les voisinages | t-SNE, UMAP, autoencodeurs, Kernel PCA | Révèle des groupes et des voisinages | Axes non interprétables, plus de réglages |
+
+## L'ACP : trouver les axes qui portent la variance
+
+L'**analyse en composantes principales** est la méthode de référence. Son idée tient en une phrase : **trouver les directions le long desquelles les données varient le plus**, puis projeter les données sur ces directions.
+
+### Sur un exemple en deux dimensions
+
+Voici un nuage de 70 points dont les deux variables sont corrélées. L'ACP trouve deux axes perpendiculaires : **PC1**, la direction où le nuage est le plus étalé, et **PC2**, la direction perpendiculaire.
+
+<PcaAxesChart
+  title={`PC1 capte ${stats.demoPc1} de la variance : presque tout le nuage tient sur une seule droite`}
+  alt="Nuage de points allongé en diagonale avec deux flèches : une longue le long de l'allongement (PC1) et une courte perpendiculaire (PC2)."
+  points={demo2d.points}
+  pc1={demo2d.pc1}
+  pc2={demo2d.pc2}
+  ratios={demo2d.ratios}
+  caption="Données simulées, centrées. Les deux axes ont la même échelle."
+/>
+
+Passer de deux variables à une seule revient à **remplacer chaque point par son ombre sur PC1**.
+
+<PcaAxesChart
+  title={`Projeter sur PC1 : on remplace deux colonnes par une seule, en gardant ${stats.demoPc1} de la variance`}
+  alt="Le même nuage avec, pour chaque point, un segment pointillé perpendiculaire qui le relie à sa projection sur l'axe PC1."
+  points={demo2d.points}
+  pc1={demo2d.pc1}
+  pc2={demo2d.pc2}
+  ratios={demo2d.ratios}
+  project
+  caption="Les petits segments pointillés sont l'information perdue ; les points sur l'axe sont la nouvelle variable."
+/>
+
+L'information perdue correspond aux petits segments : ils sont courts, donc la perte est faible. C'est exactement ce que mesure la **part de variance expliquée**.
+
+### Les étapes de l'algorithme
+
+1. **Centrer** chaque variable (soustraire sa moyenne).
+2. **Réduire** chaque variable (diviser par son écart-type), pour que l'échelle ne décide pas du résultat. Une surface en m² et un loyer en euros n'ont pas la même unité.
+3. Calculer la **matrice de covariance** : elle dit quelles variables varient ensemble.
+4. La **diagonaliser** : on obtient des **vecteurs propres** (les axes, appelés composantes principales) et des **valeurs propres** (la variance portée par chaque axe).
+5. **Trier** les axes par valeur propre décroissante et **projeter** les données sur les k premiers.
+
+En notation compacte : `Z = (X − moyenne) / écart-type`, puis `C = Z^T · Z / (n − 1)` (où `Z^T` est la transposée de `Z`) et `C v = λ v`. Le score d'une observation sur la composante k est simplement `Z · vₖ`. Chaque composante est une **combinaison linéaire des variables d'origine**, et les composantes sont **non corrélées** entre elles.
+
+### Un exemple concret : des annonces de logements
+
+Prenons 320 annonces décrites par 8 variables : surface, pièces, chambres, loyer, charges, distance au centre, score énergétique et étage. Beaucoup sont liées (un grand logement a plus de pièces, de chambres, un loyer plus élevé). L'ACP va le détecter.
+
+#### Combien de composantes garder ?
+
+L'**éboulis** (scree plot) montre la part de variance de chaque composante.
+
+<ScreeChart
+  title={`Trois composantes suffisent pour dépasser 90 % de la variance, sur 8 variables`}
+  alt="Diagramme en barres décroissantes de la variance par composante, avec une courbe cumulée qui dépasse 90 % à la troisième composante."
+  ratios={ratios}
+  threshold={0.9}
+  caption="ACP sur 320 annonces fictives, variables standardisées."
+/>
+
+Trois règles de décision courantes, qui ne donnent pas toujours la même réponse :
+
+- **Le seuil de variance cumulée** : garder assez de composantes pour atteindre 90 ou 95 %. Ici, **{stats.n90} composantes** pour 90 %, **{stats.n95}** pour 95 %.
+- **Le coude** de l'éboulis : on s'arrête là où la courbe cesse de chuter brutalement.
+- **Le critère de Kaiser** : sur des données standardisées, garder les composantes dont la valeur propre dépasse 1 (une composante qui explique plus qu'une variable seule). Ici, **{stats.kaiser} composantes**.
+
+Aucune règle n'est absolue. Le bon choix dépend de l'usage : visualiser (2 ou 3 axes), alimenter un modèle (on valide par la performance), compresser (on fixe un budget d'information).
+
+#### Que veulent dire les nouveaux axes ?
+
+Les **chargements** (loadings) indiquent le poids de chaque variable d'origine dans une composante. Ils servent à **donner un sens** aux axes.
+
+<ChartRow>
+  <DivergingBars
+    title={`CP1 (${stats.pc1} de la variance) : l'axe « taille et prix »`}
+    alt="Surface, pièces, chambres, loyer et charges ont un poids positif similaire sur la première composante ; la distance au centre est légèrement négative ; l'étage est nul."
+    data={loadings(0)}
+    limit={0.7}
+    valueHeader="Poids sur CP1"
+  />
+  <DivergingBars
+    title={`CP2 (${stats.pc2}) : l'axe « standing et centralité »`}
+    alt="Le score énergétique pèse positivement et la distance au centre négativement ; la surface, les pièces et les chambres pèsent négativement ; l'étage est presque nul."
+    data={loadings(1)}
+    limit={0.7}
+    valueHeader="Poids sur CP2"
+  />
+</ChartRow>
+
+- **CP1** réunit surface, pièces, chambres, loyer et charges : c'est un axe de **taille (et de prix)**. Les logements à droite sont grands et chers.
+- **CP2** oppose le score énergétique et la proximité du centre à la taille : un axe de **standing**. À taille égale, les logements bien classés et proches du centre ont un score élevé.
+- **CP3** ({stats.pc3} de la variance) est presque entièrement portée par **l'étage**. Cette variable n'est liée à aucune autre : elle forme sa propre composante. C'est un bon rappel : **l'ACP résume les corrélations, pas l'importance**. Une variable isolée peut compter pour votre problème et exiger sa propre dimension.
+
+Le signe d'un axe est arbitraire (on peut le retourner sans rien changer) ; ce qui compte, ce sont les **oppositions** entre variables.
+
+#### À quoi ressemblent les données une fois réduites ?
+
+En ne gardant que CP1 et CP2, on passe de 8 colonnes à 2, avec {stats.cumul2} de la variance conservée. On peut enfin tracer les annonces et colorer les points avec une information que l'ACP n'a **jamais vue** : le niveau de loyer.
+
+<ClassScatter
+  title={`Une carte à deux axes suffit à séparer les loyers bas, moyens et élevés`}
+  alt="Nuage de points en deux dimensions où les trois tranches de loyer occupent des zones différentes, du loyer bas à gauche au loyer élevé à droite."
+  points={scoresPoints}
+  classes={logements.tercileLabels}
+  colors={[1, 5, 2]}
+  xLabel="CP1 (taille et prix)"
+  yLabel="CP2 (standing)"
+  caption="320 annonces fictives. Les couleurs correspondent aux terciles de loyer, non utilisés par l'ACP."
+/>
+
+Les groupes se dessinent le long de CP1 : l'ACP a retrouvé, sans supervision, la structure que contient la donnée.
+
+### Les limites de l'ACP
+
+- **Linéaire** : elle ne voit que des directions droites. Une structure enroulée ou courbe lui échappe.
+- **Sensible aux échelles** : sans standardisation, la variable avec les plus grands chiffres écrase tout.
+- **Sensible aux valeurs aberrantes** : un point très éloigné peut faire pivoter un axe.
+- **Variance ne veut pas dire pertinence** : l'axe le plus étalé n'est pas forcément celui qui sépare vos classes.
+- **Variables catégorielles** : l'ACP est faite pour des variables numériques. Pour du mixte, on regarde l'AFDM, ou l'ACM pour du tout-catégoriel.
+
+## Quand l'ACP ne suffit pas : la variance n'est pas la séparation
+
+L'ACP cherche les directions où les données **varient le plus**. Mais ce qui varie le plus n'est pas toujours ce qui **distingue** les groupes. Voici un cas construit pour le montrer : 360 observations en **10 dimensions**, réparties en 4 groupes. Les groupes diffèrent par 8 variables discrètes, tandis que 2 autres variables sont du **bruit très variable**, sans lien avec le groupe.
+
+Comparons deux méthodes sur ces mêmes 360 points, en coloriant chaque point par son vrai groupe (que ni l'une ni l'autre n'a vu).
+
+<ClassScatter
+  title={`ACP : trois groupes sur quatre se mélangent, malgré ${stats.clustersPc12} de variance conservée`}
+  alt="Nuage en deux dimensions où un groupe est isolé à droite tandis que les trois autres se chevauchent à gauche."
+  points={clusters.acp}
+  classes={['Groupe A', 'Groupe B', 'Groupe C', 'Groupe D']}
+  ticks={false}
+  caption="ACP en deux composantes sur 10 variables standardisées. Les deux premiers axes captent surtout le bruit."
+/>
+
+<ClassScatter
+  title="t-SNE : les quatre groupes apparaissent nettement séparés"
+  alt="Nuage en deux dimensions avec quatre amas de couleurs distinctes, bien séparés les uns des autres."
+  points={clusters.tsne}
+  classes={['Groupe A', 'Groupe B', 'Groupe C', 'Groupe D']}
+  ticks={false}
+  caption="t-SNE, perplexité 30, 800 itérations, initialisé par l'ACP, calculé à la compilation de cette page. Les axes n'ont pas de signification."
+/>
+
+L'ACP projette comme une ombre sur les axes les plus étalés, ici ceux du bruit. Le t-SNE, lui, ne cherche pas une projection : il cherche une **carte où les voisins restent voisins**. Comme chaque point a surtout pour voisins des points de son propre groupe, les groupes réapparaissent. C'est toute la différence entre une méthode qui conserve la **variance** et une méthode qui conserve les **voisinages**.
+
+## t-SNE : respecter les voisinages
+
+Le **t-SNE** (*t-distributed Stochastic Neighbor Embedding*) fonctionne en deux temps :
+
+1. Dans l'espace d'origine, il calcule pour chaque point **la probabilité que chaque autre point soit son voisin** (plus il est proche, plus la probabilité est forte).
+2. Il place les points en 2D et déplace petit à petit chaque point jusqu'à ce que les probabilités de voisinage en 2D **ressemblent** à celles d'origine.
+
+Le réglage principal est la **perplexité** : le nombre approximatif de voisins pris en compte par point. Entre 5 et 50 en pratique, avec une valeur par défaut de 30.
+
+Ce qu'il faut savoir avant d'interpréter un t-SNE :
+
+- **Les distances entre amas ne sont pas fiables** : deux groupes éloignés sur la carte ne sont pas forcément plus différents que deux groupes proches.
+- **La taille et la densité des amas sont trompeuses** : le t-SNE étire les zones denses.
+- **Le résultat dépend de la graine aléatoire et de la perplexité** : essayez plusieurs valeurs avant de conclure.
+- **Pas de projection de nouveaux points** dans l'implémentation classique : il faut recalculer.
+- **Il peut fragmenter une structure continue** : une surface enroulée (le classique « rouleau suisse ») est souvent découpée en morceaux plutôt que dépliée. Il révèle des **groupes**, pas des surfaces.
+- **Pour visualiser, pas pour modéliser** : n'alimentez pas un modèle avec des coordonnées t-SNE.
+
+## UMAP : plus rapide, structure plus globale
+
+**UMAP** (*Uniform Manifold Approximation and Projection*) suit la même philosophie : construire un graphe des voisinages, puis le dessiner en 2D. Par rapport au t-SNE :
+
+- il est **nettement plus rapide** sur de grands jeux de données ;
+- il conserve en général **mieux la structure globale** (l'arrangement relatif des groupes) ;
+- il sait **projeter de nouveaux points** (méthode `transform`) ;
+- il se règle surtout avec `n_neighbors` (taille du voisinage : petit = détail local, grand = vue d'ensemble) et `min_dist` (à quel point les points peuvent se tasser).
+
+Les mêmes précautions s'appliquent : les axes n'ont pas de sens, les distances entre amas restent à interpréter avec prudence.
+
+## Et les autres méthodes ?
+
+- **LDA** (analyse discriminante linéaire) : comme l'ACP, mais **supervisée**. Elle cherche les axes qui séparent le mieux les classes connues.
+- **SVD tronquée** : l'équivalent de l'ACP pour des **matrices creuses** (texte vectorisé, par exemple), sans centrer les données.
+- **Kernel PCA** : l'ACP après une transformation non linéaire implicite.
+- **Autoencodeurs** : un réseau de neurones qui compresse puis reconstruit les données ; la couche centrale est la représentation réduite. Utile pour des données complexes (images, signaux).
+- **Sélection de variables** : seuil de variance, corrélation, Lasso, importance par arbres. Idéale quand on veut **garder des colonnes lisibles**.
+
+## En pratique avec Python
+
+Le point crucial : **ajuster la réduction sur les données d'entraînement uniquement**, puis appliquer la même transformation aux autres. Sinon, de l'information du jeu de test fuit dans le modèle.
+
+```python title="acp_sklearn.py"
+import pandas as pd
+from sklearn.decomposition import PCA
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+X = pd.read_csv("logements.csv")
+X_train, X_test = train_test_split(X, test_size=0.2, random_state=0)
+
+# Standardiser puis garder assez de composantes pour 90 % de la variance
+pipe = make_pipeline(StandardScaler(), PCA(n_components=0.90, svd_solver="full"))
+pipe.fit(X_train)  # ajusté sur l'entraînement seulement
+
+Z_train = pipe.transform(X_train)
+Z_test = pipe.transform(X_test)  # même transformation, sans refit
+
+pca = pipe.named_steps["pca"]
+print("Composantes retenues :", pca.n_components_)
+print("Variance expliquée   :", pca.explained_variance_ratio_.round(3))
+print("Variance cumulée     :", pca.explained_variance_ratio_.cumsum().round(3))
+
+# Interpréter les axes : poids des variables sur chaque composante
+chargements = pd.DataFrame(
+    pca.components_.T,
+    index=X.columns,
+    columns=[f"CP{i + 1}" for i in range(pca.n_components_)],
+)
+print(chargements.round(2))
+```
+
+Pour visualiser avec t-SNE ou UMAP, on réduit souvent d'abord par ACP (à 30 ou 50 composantes) pour accélérer et débruiter :
+
+```python title="tsne_umap.py"
+from sklearn.manifold import TSNE
+import umap  # pip install umap-learn
+
+Z = pipe.transform(X)
+
+tsne = TSNE(n_components=2, perplexity=30, init="pca", learning_rate="auto", random_state=0)
+emb_tsne = tsne.fit_transform(Z)
+
+reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, random_state=0)
+emb_umap = reducer.fit_transform(Z)
+```
+
+Et pour la **sélection de variables**, qui garde les colonnes d'origine :
+
+```python title="selection_variables.py"
+from sklearn.feature_selection import SelectFromModel, VarianceThreshold
+from sklearn.linear_model import LassoCV
+
+# 1) Supprimer les colonnes quasi constantes
+filtre = VarianceThreshold(threshold=1e-3)
+
+# 2) Garder celles que le Lasso ne met pas à zéro
+lasso = SelectFromModel(LassoCV(cv=5))
+```
+
+En R, l'équivalent de l'ACP tient en deux lignes :
+
+```r title="acp.R"
+res <- prcomp(logements, scale. = TRUE)   # centre et réduit
+summary(res)                               # variance expliquée et cumulée
+res$rotation                               # chargements des variables
+```
+
+## Quelle méthode choisir ?
+
+```mermaid
+flowchart TD
+  A[Objectif ?] --> B{Garder les colonnes d origine ?}
+  B -- oui --> C[Sélection de variables]
+  B -- non --> D{Visualiser seulement ?}
+  D -- non --> E{Structure linéaire ?}
+  E -- oui --> F[ACP ou SVD tronquée]
+  E -- non --> G[Kernel PCA ou autoencodeur]
+  D -- oui --> H{Beaucoup de points ?}
+  H -- oui --> I[UMAP]
+  H -- non --> J[t-SNE ou UMAP]
+```
+
+| Besoin | Méthode | Pourquoi |
+| --- | --- | --- |
+| Préparer les données d'un modèle | ACP (ou sélection) | Rapide, reproductible, applicable à de nouvelles données |
+| Comprendre les corrélations | ACP + chargements | Axes interprétables |
+| Explorer visuellement des groupes | UMAP ou t-SNE | Révèlent des groupes que la variance masque |
+| Séparer des classes connues | LDA | Elle utilise l'étiquette |
+| Garder des variables lisibles | Sélection de variables | Les colonnes gardent leur sens |
+| Texte vectorisé, matrices creuses | SVD tronquée | Ne casse pas la parcimonie |
+
+## Les pièges les plus fréquents
+
+- **Fuite de données** : ajuster la réduction sur tout le jeu, y compris le test. À faire **dans** le pipeline, après le découpage.
+- **Oublier de standardiser** : la variable dont l'unité donne les plus grands nombres dicte les axes.
+- **Interpréter un t-SNE comme une carte fidèle** : les distances entre amas et leur taille ne sont pas fiables.
+- **Choisir le nombre de composantes à l'œil sans valider** : si c'est pour un modèle, comparez les performances avec différents k.
+- **Croire que « variance » égale « utile »** : une variable peu variable peut être décisive pour la cible.
+- **Appliquer l'ACP à des variables catégorielles encodées en 0/1** sans réfléchir : l'interprétation devient fragile.
+- **Ne pas garder trace de la transformation** : sans le scaler et l'ACP sauvegardés avec le modèle, la mise en production donnera de mauvais résultats.
+
+## À retenir
+
+- Réduire la dimension, c'est **résumer** beaucoup de variables en peu, en conservant l'essentiel.
+- L'**ACP** trouve les axes de plus grande variance : linéaire, rapide, interprétable. Pensez à **standardiser** et à choisir k avec l'éboulis, la variance cumulée et la validation.
+- Le **t-SNE** et **UMAP** révèlent des **groupes locaux** pour **visualiser** : leurs axes et les distances entre amas ne s'interprètent pas.
+- La **sélection de variables** garde des colonnes lisibles ; l'**extraction** fabrique de nouvelles variables.
+- Dans un projet, ajustez toujours la réduction **sur l'entraînement seulement**, et sauvegardez-la avec le modèle.

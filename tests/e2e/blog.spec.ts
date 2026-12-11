@@ -16,7 +16,7 @@ test.describe('Accueil', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const cards = page.getByRole('heading', { level: 3 }).locator('a.card-link');
     await expect(page.locator('#cats-title')).toBeVisible();
-    await expect(page.locator('section[aria-labelledby="cats-title"] li.card')).toHaveCount(7);
+    await expect(page.locator('section[aria-labelledby="cats-title"] li.card')).toHaveCount(9);
     await expect(page.locator('section[aria-labelledby="latest-title"] li.card')).toHaveCount(6);
     await expect(cards.first()).toBeVisible();
     await noHorizontalOverflow(page);
@@ -85,8 +85,8 @@ test.describe('Navigation', () => {
 });
 
 test.describe('Article', () => {
-  test('ouverture depuis l’accueil, TOC, code copiable, tableau défilable', async ({ page }) => {
-    await page.goto('/');
+  test('ouverture depuis la liste, TOC, code copiable, tableau défilable', async ({ page }) => {
+    await page.goto('/articles/');
     await page
       .getByRole('link', { name: 'Pipeline CI/CD minimal avec GitHub Actions' })
       .first()
@@ -156,7 +156,7 @@ test.describe('Recherche', () => {
   });
 
   test('aucun résultat', async ({ page }) => {
-    await page.goto('/recherche/?q=zzzxqwv');
+    await page.goto('/recherche/?q=jjjjjjjj');
     await expect(page.locator('#status')).toContainText('Aucun résultat');
   });
 });
@@ -241,7 +241,7 @@ test.describe('Thématiques', () => {
 
     await filter.getByRole('link', { name: /^Toutes/ }).click();
     await expect(page).toHaveURL(/\/articles\/$/);
-    await expect(page.locator('ul.grid > li.card')).toHaveCount(7);
+    await expect(page.locator('ul.grid > li.card')).toHaveCount(9);
     await expect(
       page
         .getByRole('navigation', { name: 'Filtrer par thématique' })
@@ -258,7 +258,7 @@ test.describe('Thématiques', () => {
 
   test('page /thematiques et pages tags', async ({ page }) => {
     await page.goto('/thematiques/');
-    await expect(page.locator('li.card')).toHaveCount(7);
+    await expect(page.locator('li.card')).toHaveCount(9);
     await page.goto('/tags/');
     await page.getByRole('link', { name: /#qualité/ }).click();
     await expect(page.locator('li.card')).toHaveCount(1);
