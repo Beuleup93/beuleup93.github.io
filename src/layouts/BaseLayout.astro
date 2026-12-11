@@ -24,7 +24,7 @@ const { description = site.description, ...rest } = Astro.props;
 ---
 
 <!doctype html>
-<html lang={site.lang}>
+<html lang={site.lang} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,7 +42,7 @@ const { description = site.description, ...rest } = Astro.props;
         } catch {
           /* stockage indisponible */
         }
-        if (t !== 'light' && t !== 'dark') t = 'dark'; // sombre par défaut ; le choix manuel est mémorisé
+        if (t !== 'light' && t !== 'dark') t = 'light'; // clair par défaut ; le choix manuel est mémorisé
         root.dataset.theme = t;
       })();
     </script>

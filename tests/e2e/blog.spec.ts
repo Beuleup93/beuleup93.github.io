@@ -166,19 +166,19 @@ test.describe('Thème', () => {
     await page.goto('/');
     const html = page.locator('html');
     const toggle = page.getByRole('button', { name: 'Thème sombre' });
-    await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await toggle.click();
     await expect(html).toHaveAttribute('data-theme', 'light');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
-    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
   });
 
-  test('sombre par défaut, même si le système est en clair', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
+  test('clair par défaut, même si le système est en sombre', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
   for (const theme of ['dark', 'light']) {

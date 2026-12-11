@@ -186,14 +186,14 @@ requêtes. Les écritures sont limitées à l'origine du blog et validées côt�
 
 ## Choix techniques
 
-| Sujet     | Choix                                                                                                               |
-| --------- | ------------------------------------------------------------------------------------------------------------------- |
-| Markdown  | Sätteri (processeur par défaut d'Astro 7) avec un petit plugin hast maison                                          |
-| Recherche | API JavaScript de Pagefind, interface sur mesure (accessible, filtre par thématique)                                |
-| Mermaid   | Chargé à la demande côté client (évite d'embarquer un navigateur dans le build)                                     |
-| Police    | Pile système : zéro requête, zéro polices à charger                                                                 |
-| JS        | Uniquement : menu, thème, bouton Copier, TOC, recherche, Mermaid ; page lisible sans JS                             |
-| Thème     | Script inline dans `<head>` : pas de flash ; sombre par défaut (modifiable dans `BaseLayout.astro`), choix mémorisé |
+| Sujet     | Choix                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| Markdown  | Sätteri (processeur par défaut d'Astro 7) avec un petit plugin hast maison                                         |
+| Recherche | API JavaScript de Pagefind, interface sur mesure (accessible, filtre par thématique)                               |
+| Mermaid   | Chargé à la demande côté client (évite d'embarquer un navigateur dans le build)                                    |
+| Police    | Pile système : zéro requête, zéro polices à charger                                                                |
+| JS        | Uniquement : menu, thème, bouton Copier, TOC, recherche, Mermaid ; page lisible sans JS                            |
+| Thème     | Script inline dans `<head>` : pas de flash ; clair par défaut (modifiable dans `BaseLayout.astro`), choix mémorisé |
 
 ## Qualité
 
