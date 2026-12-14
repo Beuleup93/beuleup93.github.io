@@ -15,6 +15,7 @@ const paths = [
   '/articles/cdisc-sdtm-adam-comprendre-les-bases/',
   '/articles/python-ou-r-choisir-son-outil-data/',
   '/articles/choisir-le-bon-graphique/',
+  '/articles/evaluer-un-classifieur-au-dela-de-laccuracy/',
 ];
 
 test.describe('Pas de défilement horizontal de la page', () => {

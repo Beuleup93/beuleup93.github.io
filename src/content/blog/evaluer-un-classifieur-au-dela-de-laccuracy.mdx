@@ -1,0 +1,223 @@
+---
+title: "Évaluer un classifieur : au-delà de l'accuracy (matrice de confusion, ROC, précision-rappel)"
+description: "Pourquoi 99 % de bonnes réponses peuvent cacher un modèle inutile. Matrice de confusion, précision, rappel, choix du seuil, courbes ROC et précision-rappel, avec des graphiques calculés."
+pubDate: 2026-12-14
+category: ml
+tags: [classification, évaluation, roc, précision-rappel, scikit-learn]
+draft: false
+---
+
+import BarChart from '../../components/charts/BarChart.astro';
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import XYCurves from '../../components/charts/XYCurves.astro';
+import {
+  rareAt,
+  rareBaseline,
+  rareCurves,
+  balancedAt,
+  balancedCurves,
+  thresholdSweep,
+  compare,
+  pct,
+  dec,
+} from '../../data/classif';
+
+Vous avez entraîné un classifieur et l'**accuracy** (la part de bonnes réponses) affiche 99 %. Bonne nouvelle ? Parfois, c'est exactement le contraire : un modèle qui ne détecte rien peut obtenir ce score. Cet article explique comment évaluer correctement un modèle de classification : les indicateurs à connaître, le rôle du **seuil de décision**, ce que disent vraiment les courbes **ROC** et **précision-rappel**, et comment choisir selon le coût réel des erreurs.
+
+Tous les graphiques ci-dessous sont **calculés à la construction du site** à partir de scores simulés (graine fixe). Les valeurs sont illustratives, mais les calculs sont les vrais.
+
+## Le piège de l'accuracy
+
+Prenons un problème de détection de fraude où **1 % des transactions** sont frauduleuses. Un « modèle » qui répond toujours « pas de fraude » est correct 99 fois sur 100.
+
+<BarChart
+  title={`Un modèle qui ne détecte rien fait « mieux » en accuracy (${pct(rareBaseline)} %) qu'un vrai modèle (${pct(rareAt.accuracy)} %)`}
+  alt="Deux barres d'accuracy : le modèle qui répond toujours « pas de fraude » est à environ 99 pour cent, le modèle réel à environ 79 pour cent."
+  data={[
+    { label: 'Répond toujours « non »', value: rareBaseline * 100 },
+    { label: 'Vrai modèle (seuil 0,5)', value: rareAt.accuracy * 100 },
+  ]}
+  sort={false}
+  unit="%"
+  digits={1}
+  highlight={['Vrai modèle (seuil 0,5)']}
+  valueHeader="Accuracy (%)"
+  caption="Simulation : 20 000 transactions, 1 % de fraudes (176 cas). Le vrai modèle détecte 79 % des fraudes mais déclenche beaucoup de fausses alertes, ce qui abaisse son accuracy."
+/>
+
+L'accuracy est trompeuse dès que les classes sont **déséquilibrées**, ce qui est la règle (fraude, défaut de paiement, maladie rare, panne). Il faut des indicateurs qui regardent séparément chaque type d'erreur.
+
+## La matrice de confusion : le point de départ
+
+Pour chaque observation, le modèle prédit une classe, et la réalité est connue. Quatre cas sont possibles :
+
+|                      | **Réel : positif**       | **Réel : négatif**        |
+| -------------------- | ------------------------ | ------------------------- |
+| **Prédit : positif** | Vrai positif (**VP**)    | Faux positif (**FP**)     |
+| **Prédit : négatif** | Faux négatif (**FN**)    | Vrai négatif (**VN**)     |
+
+Un **faux positif** est une fausse alerte (on bloque une transaction légitime). Un **faux négatif** est une détection manquée (une fraude passe). Les deux erreurs n'ont presque jamais le même coût.
+
+Voici la matrice réelle d'un modèle simulé sur un cas moins rare (20 % de positifs, 5 000 observations, seuil de 0,5) :
+
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tableau défilable">
+<table>
+  <thead>
+    <tr><th></th><th>Réel : positif</th><th>Réel : négatif</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Prédit : positif</th><td>{balancedAt.tp} (VP)</td><td>{balancedAt.fp} (FP)</td></tr>
+    <tr><th scope="row">Prédit : négatif</th><td>{balancedAt.fn} (FN)</td><td>{balancedAt.tn} (VN)</td></tr>
+  </tbody>
+</table>
+</div>
+
+## Précision, rappel et F1
+
+De la matrice découlent les indicateurs utiles :
+
+| Indicateur | Formule | Question à laquelle il répond | Sur l'exemple |
+| --- | --- | --- | --- |
+| **Précision** | VP / (VP + FP) | Quand le modèle alerte, a-t-il raison ? | {pct(balancedAt.precision)} % |
+| **Rappel** (sensibilité) | VP / (VP + FN) | Quelle part des vrais positifs est détectée ? | {pct(balancedAt.recall)} % |
+| **F1** | 2 × précision × rappel / (précision + rappel) | Compromis entre les deux (moyenne harmonique) | {pct(balancedAt.f1)} % |
+| **Spécificité** | VN / (VN + FP) | Quelle part des négatifs est correctement écartée ? | {pct(balancedAt.tn / (balancedAt.tn + balancedAt.fp))} % |
+| **Accuracy** | (VP + VN) / total | Part de bonnes réponses, tout confondu | {pct(balancedAt.accuracy)} % |
+
+Un moyen simple de s'en souvenir : la **précision** juge la **qualité des alertes**, le **rappel** juge la **couverture**. Les deux évoluent en sens inverse : être plus prudent (moins de fausses alertes) fait manquer des cas, être plus large les détecte mais fait plus de fausses alertes.
+
+## Le seuil de décision : un réglage, pas une fatalité
+
+Un classifieur produit en réalité un **score** (une probabilité estimée). La prédiction « positif » vient d'une règle : _score supérieur ou égal à un seuil_. Le seuil par défaut de 0,5 n'a rien de sacré. Le déplacer fait glisser le modèle sur le compromis précision-rappel.
+
+<MultiLineChart
+  title={`Plus le seuil monte, plus la précision augmente et le rappel chute ; le meilleur F1 (${pct(thresholdSweep.bestF1)} %) est atteint vers ${String(thresholdSweep.bestT.toFixed(2)).replace('.', ',')}`}
+  alt="Trois courbes selon le seuil de décision : la précision monte de 20 à presque 100 pour cent, le rappel descend de près de 100 à presque 0 pour cent, le F1 forme une cloche dont le maximum est atteint à un seuil intermédiaire."
+  labels={thresholdSweep.labels}
+  series={[
+    { name: 'Précision', values: thresholdSweep.precision, color: 'accent' },
+    { name: 'Rappel', values: thresholdSweep.recall, color: 'c1' },
+    { name: 'F1', values: thresholdSweep.f1, color: 'c2' },
+  ]}
+  min={0}
+  max={100}
+  step={25}
+  xHeader="Seuil"
+  unit="%"
+  digits={1}
+  legendStep={130}
+  yLabel="Valeur (%)"
+  labelEvery={3}
+  caption="Simulation : 5 000 observations, 20 % de positifs. Chaque point est un recalcul complet de la matrice de confusion pour un seuil donné."
+/>
+
+Le bon seuil ne se choisit pas au hasard, il se déduit du **coût des erreurs** :
+
+| Contexte | Erreur la plus coûteuse | Réglage conseillé |
+| --- | --- | --- |
+| Dépistage médical précoce | Faux négatif (une maladie non vue) | Seuil bas : on privilégie le **rappel** |
+| Blocage automatique d'un paiement | Faux positif (un client légitime bloqué) | Seuil plus haut : on privilégie la **précision** |
+| Tri de candidatures avant relecture humaine | Faux négatif (un bon profil écarté) | Seuil bas, car un humain filtre ensuite |
+| Alerte de maintenance prédictive | Dépend du coût d'une panne contre celui d'une intervention | Calculer le seuil qui minimise le coût total |
+
+Quand on connaît les coûts, on peut aller jusqu'au bout : choisir le seuil qui **minimise le coût attendu** (coût d'un FP × nombre de FP + coût d'un FN × nombre de FN), plutôt qu'un indicateur abstrait.
+
+## La courbe ROC : comparer des modèles indépendamment du seuil
+
+La courbe **ROC** balaie tous les seuils possibles et trace, pour chacun, le taux de vrais positifs (le rappel) contre le **taux de faux positifs** (fausses alertes parmi les négatifs). La diagonale correspond au hasard. Plus la courbe épouse le coin supérieur gauche, meilleur est le modèle.
+
+L'**AUC** (aire sous la courbe) résume la courbe en un nombre : 0,5 pour le hasard, 1 pour un modèle parfait. Elle s'interprète comme la probabilité qu'un positif tiré au hasard reçoive un score supérieur à celui d'un négatif tiré au hasard.
+
+<XYCurves
+  title={`Même modèle, mêmes scores : la ROC ressemble à elle-même quelle que soit la rareté des positifs (AUC ${dec(balancedCurves.aucRoc, 2)} contre ${dec(rareCurves.aucRoc, 2)})`}
+  alt="Deux courbes ROC quasiment superposées, bien au-dessus de la diagonale du hasard, l'une pour 20 pour cent de positifs et l'autre pour 1 pour cent."
+  series={[
+    { name: '20 % de positifs', points: compare.rocBalanced, color: 'accent' },
+    { name: '1 % de positifs', points: compare.rocRare, color: 'c1' },
+  ]}
+  xLabel="Taux de faux positifs"
+  yLabel="Taux de vrais positifs (rappel)"
+  reference={{ from: [0, 0], to: [1, 1], text: 'Hasard' }}
+  caption="Simulation : le même mécanisme de scores appliqué à deux populations. Les courbes sont presque identiques : la ROC ne voit pas la rareté de la classe positive."
+/>
+
+C'est à la fois sa force et sa limite : la ROC est **insensible à la proportion de positifs**. Pratique pour comparer des modèles, trompeuse quand la classe positive est rare, car un taux de fausses alertes de 1 % paraît minuscule alors qu'il peut représenter des milliers de cas.
+
+## La courbe précision-rappel : le bon outil quand les positifs sont rares
+
+La courbe **précision-rappel** trace la précision en fonction du rappel. Elle dépend directement de la proportion de positifs, et c'est pourquoi elle révèle ce que la ROC cache.
+
+<XYCurves
+  title={`Quand les positifs sont rares, la précision s'effondre : ${pct(balancedAt.precision, 0)} % à 20 % de positifs, ${pct(rareAt.precision, 0)} % à 1 % (au seuil 0,5)`}
+  alt="Deux courbes précision-rappel : celle à 20 pour cent de positifs reste nettement au-dessus de celle à 1 pour cent, qui s'effondre vers zéro dès que le rappel augmente."
+  series={[
+    { name: '20 % de positifs', points: compare.prBalanced, color: 'accent' },
+    { name: '1 % de positifs', points: compare.prRare, color: 'c1' },
+  ]}
+  xLabel="Rappel"
+  yLabel="Précision"
+  caption={`Simulation : mêmes scores que le graphique précédent. L'aire sous la courbe précision-rappel vaut ${dec(balancedCurves.aucPr, 2)} pour 20 % de positifs et ${dec(rareCurves.aucPr, 2)} pour 1 %, alors que l'AUC ROC reste proche de ${dec(rareCurves.aucRoc, 2)}.`}
+/>
+
+La leçon est importante : un modèle avec une **AUC ROC de {dec(rareCurves.aucRoc, 2)}** peut avoir, sur une classe rare, une précision de **{pct(rareAt.precision, 0)} %** : sur {rareAt.tp + rareAt.fp} alertes, seules {rareAt.tp} sont de vraies fraudes. Ce n'est pas un défaut du modèle, c'est une conséquence mathématique de la rareté. Mais c'est exactement ce que les équipes qui traitent les alertes vivront au quotidien.
+
+## Quel indicateur choisir ?
+
+| Situation | Indicateur principal | Pourquoi |
+| --- | --- | --- |
+| Classes équilibrées, erreurs de coût comparable | Accuracy, F1 | Pas de distorsion majeure |
+| Classes déséquilibrées | **Précision-rappel**, AP (précision moyenne) | Regarde la classe d'intérêt |
+| Comparer des modèles toutes choses égales | AUC ROC | Indépendante du seuil |
+| Coûts d'erreur connus | **Coût attendu** | Traduit la décision en euros ou en minutes |
+| Probabilités utilisées directement (risque, assurance) | **Calibration**, log-loss, score de Brier | Les probabilités doivent être justes, pas seulement bien classées |
+
+## Évaluer sans se tromper : les pièges de méthode
+
+Les bons indicateurs ne servent à rien si l'évaluation est mal conduite.
+
+- **Fuite de données** (_data leakage_) : une variable qui contient déjà la réponse (par exemple un statut renseigné après l'événement), ou un prétraitement ajusté sur tout le jeu avant la séparation entraînement-test. Résultat : des scores excellents en test, un modèle inutilisable en production.
+- **Séparation inadaptée** : des données temporelles doivent être séparées **dans le temps** (entraîner sur le passé, tester sur le futur), pas au hasard. Des observations liées au même client doivent rester du même côté de la séparation.
+- **Un seul découpage** : le score dépend de la chance du tirage. La **validation croisée** donne une moyenne et un écart-type, donc une idée de l'incertitude.
+- **Choisir le seuil sur le jeu de test** : le test ne sert qu'à mesurer. Le seuil et les hyperparamètres se règlent sur une validation séparée.
+- **Oublier la dérive** : un bon score hier ne garantit rien demain. Le suivi en production est détaillé dans l'article sur le [MLOps](/articles/mlops-du-notebook-a-la-production/).
+
+## En pratique avec scikit-learn
+
+```python
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    classification_report, confusion_matrix,
+    roc_auc_score, average_precision_score, precision_recall_curve,
+)
+import numpy as np
+
+# Le prétraitement est DANS le pipeline : il est réajusté à chaque pli, sans fuite
+model = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced"))
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)  # conserve la proportion de positifs
+scores = cross_val_predict(model, X, y, cv=cv, method="predict_proba")[:, 1]
+
+print("AUC ROC :", roc_auc_score(y, scores))
+print("Précision moyenne (aire PR) :", average_precision_score(y, scores))
+
+# Choisir le seuil qui maximise le F1 (à valider sur des données séparées en vrai projet)
+prec, rec, thr = precision_recall_curve(y, scores)
+f1 = 2 * prec[:-1] * rec[:-1] / np.clip(prec[:-1] + rec[:-1], 1e-9, None)
+seuil = thr[f1.argmax()]
+
+pred = scores >= seuil
+print(confusion_matrix(y, pred))
+print(classification_report(y, pred, digits=3))
+```
+
+Trois détails comptent : le **pipeline** qui évite la fuite, la **validation croisée stratifiée** qui respecte la rareté des positifs, et le **seuil** traité comme un paramètre à part entière.
+
+## À retenir
+
+1. **L'accuracy ne suffit pas**, surtout avec des classes déséquilibrées : regardez la matrice de confusion.
+2. **Précision et rappel** mesurent deux choses différentes ; le **seuil** règle le compromis, et c'est le **coût des erreurs** qui doit le décider.
+3. La **ROC** compare bien des modèles mais ignore la rareté ; la courbe **précision-rappel** dit ce que les équipes opérationnelles vivront.
+4. Une évaluation vaut ce que vaut sa méthode : pas de fuite, séparation adaptée, validation croisée, seuil réglé hors du jeu de test.

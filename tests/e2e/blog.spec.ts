@@ -215,6 +215,7 @@ test.describe('Thème', () => {
         '/articles/iam-aws-comprendre-et-securiser-les-acces/',
         '/articles/reduction-de-dimension-acp-tsne-umap/',
         '/articles/mlops-du-notebook-a-la-production/',
+        '/articles/evaluer-un-classifieur-au-dela-de-laccuracy/',
       ]) {
         await page.goto(path);
         const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
