@@ -1,5 +1,5 @@
 ---
-import { Image, getImage } from 'astro:assets';
+import { Image } from 'astro:assets';
 import type { MarkdownHeading } from 'astro';
 import { author, getCategory, site, socials } from '../config';
 import { formatDate, isoDate, readingTime } from '../utils/format';
@@ -29,9 +29,8 @@ const cat = getCategory(data.category)!;
 const path = `/articles/${post.id}/`;
 const allPosts = await getPosts();
 const minutes = readingTime(post.body ?? '');
-const ogImage = data.cover
-  ? (await getImage({ src: data.cover, width: 1200, height: 630, format: 'jpg' })).src
-  : `/og/${post.id}.png`;
+// Image de partage : toujours la carte générée (titre + thématique), même si l'article a une couverture.
+const ogImage = `/og/${post.id}.png`;
 const jsonLd = [
   {
     '@type': 'BlogPosting',
