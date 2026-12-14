@@ -29,7 +29,7 @@ const path = `/articles/${post.id}/`;
 const minutes = readingTime(post.body ?? '');
 const ogImage = data.cover
   ? (await getImage({ src: data.cover, width: 1200, height: 630, format: 'jpg' })).src
-  : undefined;
+  : `/og/${post.id}.png`;
 const jsonLd = [
   {
     '@type': 'BlogPosting',

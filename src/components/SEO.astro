@@ -1,5 +1,5 @@
 ---
-import { site } from '../config';
+import { author, site } from '../config';
 import { absoluteUrl, href } from '../utils/url';
 
 interface Props {
@@ -46,6 +46,7 @@ const og = image ? new URL(image, site.url).toString() : absoluteUrl(site.defaul
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={og} />
+<meta name="author" content={author.name} />
 {publishedTime && <meta property="article:published_time" content={publishedTime} />}
 {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
 {section && <meta property="article:section" content={section} />}
