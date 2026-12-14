@@ -1,6 +1,6 @@
 ---
 title: "Réduction de dimension : comprendre l'ACP, le t-SNE et UMAP simplement"
-description: "Pourquoi réduire le nombre de variables, comment fonctionne l'ACP pas à pas, quand préférer t-SNE ou UMAP, et les pièges à éviter. Avec des graphiques calculés sur de vraies données."
+description: "Pourquoi réduire le nombre de variables, comment fonctionne l'ACP pas à pas, quand préférer t-SNE ou UMAP, et les pièges à éviter. Avec des graphiques calculés sur des données simulées."
 pubDate: 2026-12-11
 category: ml
 series:
@@ -57,7 +57,7 @@ Une petite expérience le montre. On tire 60 points au hasard dans un cube de di
   caption="Simulation : 60 points uniformes dans [0, 1]^d, moyenne sur 12 points de référence. Axe horizontal : nombre de dimensions (échelle non linéaire)."
 />
 
-En dimension 2, le point le plus lointain est plusieurs fois plus loin que le plus proche. En dimension 1 000, **tous les points sont à peu près à la même distance** : la notion de voisin ne veut plus rien dire.
+En dimension 2, le point le plus lointain est en moyenne une quinzaine de fois plus loin que le plus proche. En dimension 1 000, **tous les points sont à peu près à la même distance** : la notion de voisin ne veut plus rien dire.
 
 Réduire la dimension apporte donc plusieurs gains :
 
@@ -197,7 +197,7 @@ Les groupes se dessinent le long de CP1 : l'ACP a retrouvé, sans supervision, l
 
 ## Quand l'ACP ne suffit pas : la variance n'est pas la séparation
 
-L'ACP cherche les directions où les données **varient le plus**. Mais ce qui varie le plus n'est pas toujours ce qui **distingue** les groupes. Voici un cas construit pour le montrer : 360 observations en **10 dimensions**, réparties en 4 groupes. Les groupes diffèrent par 8 variables discrètes, tandis que 2 autres variables sont du **bruit très variable**, sans lien avec le groupe.
+L'ACP cherche les directions où les données **varient le plus**. Mais ce qui varie le plus n'est pas toujours ce qui **distingue** les groupes. Voici un cas construit pour le montrer : 360 observations en **10 dimensions**, réparties en 4 groupes. Les groupes diffèrent par 8 variables, tandis que 2 autres variables sont du **bruit très variable**, sans lien avec le groupe.
 
 Comparons deux méthodes sur ces mêmes 360 points, en coloriant chaque point par son vrai groupe (que ni l'une ni l'autre n'a vu).
 
@@ -207,7 +207,7 @@ Comparons deux méthodes sur ces mêmes 360 points, en coloriant chaque point pa
   points={clusters.acp}
   classes={['Groupe A', 'Groupe B', 'Groupe C', 'Groupe D']}
   ticks={false}
-  caption="ACP en deux composantes sur 10 variables standardisées. Les deux premiers axes captent surtout le bruit."
+  caption="ACP en deux composantes sur 10 variables standardisées. Les deux premiers axes laissent plusieurs groupes se mélanger."
 />
 
 <ClassScatter
@@ -219,7 +219,7 @@ Comparons deux méthodes sur ces mêmes 360 points, en coloriant chaque point pa
   caption="t-SNE, perplexité 30, 800 itérations, initialisé par l'ACP, calculé à la compilation de cette page. Les axes n'ont pas de signification."
 />
 
-L'ACP projette comme une ombre sur les axes les plus étalés, ici ceux du bruit. Le t-SNE, lui, ne cherche pas une projection : il cherche une **carte où les voisins restent voisins**. Comme chaque point a surtout pour voisins des points de son propre groupe, les groupes réapparaissent. C'est toute la différence entre une méthode qui conserve la **variance** et une méthode qui conserve les **voisinages**.
+L'ACP projette comme une ombre sur les axes les plus étalés, qui ne sont pas forcément ceux qui séparent le mieux les groupes. Le t-SNE, lui, ne cherche pas une projection : il cherche une **carte où les voisins restent voisins**. Comme chaque point a surtout pour voisins des points de son propre groupe, les groupes réapparaissent. C'est toute la différence entre une méthode qui conserve la **variance** et une méthode qui conserve les **voisinages**.
 
 ## t-SNE : respecter les voisinages
 
@@ -296,10 +296,14 @@ print(chargements.round(2))
 Pour visualiser avec t-SNE ou UMAP, on réduit souvent d'abord par ACP (à 30 ou 50 composantes) pour accélérer et débruiter :
 
 ```python title="tsne_umap.py"
+from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
+from sklearn.preprocessing import StandardScaler
 import umap  # pip install umap-learn
 
-Z = pipe.transform(X)
+# Pré-réduction à 50 composantes (si X a moins de 50 colonnes, gardez-les toutes).
+# Pour une simple visualisation, on peut l'ajuster sur tout le jeu.
+Z = PCA(n_components=50, random_state=0).fit_transform(StandardScaler().fit_transform(X))
 
 tsne = TSNE(n_components=2, perplexity=30, init="pca", learning_rate="auto", random_state=0)
 emb_tsne = tsne.fit_transform(Z)
@@ -316,9 +320,11 @@ from sklearn.linear_model import LassoCV
 
 # 1) Supprimer les colonnes quasi constantes
 filtre = VarianceThreshold(threshold=1e-3)
+X_filtre = filtre.fit_transform(X)
 
-# 2) Garder celles que le Lasso ne met pas à zéro
-lasso = SelectFromModel(LassoCV(cv=5))
+# 2) Garder celles que le Lasso ne met pas à zéro (méthode supervisée : elle a besoin de la cible y)
+lasso = SelectFromModel(LassoCV(cv=5)).fit(X_filtre, y)
+X_selection = lasso.transform(X_filtre)
 ```
 
 En R, l'équivalent de l'ACP tient en deux lignes :

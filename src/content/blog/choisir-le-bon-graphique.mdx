@@ -100,7 +100,7 @@ Le temps est continu : une **ligne** le montre mieux que des barres. L'annotatio
 ### Comprendre une distribution : un histogramme
 
 <Histogram
-  title="La moyenne (31 h) est tirée par quelques livraisons très lentes : la moitié arrive en moins de 26 h"
+  title="La moyenne (31 h) est tirée par quelques livraisons très lentes : la moitié arrive en moins de 27 h"
   alt="Histogramme des délais de livraison, asymétrique : la plupart des livraisons arrivent en moins de 48 heures, avec une longue traîne vers la droite. La médiane est plus basse que la moyenne."
   values={delaisLivraison}
   binWidth={6}
@@ -172,7 +172,7 @@ ventes |>
   theme_minimal(base_size = 13)
 ```
 
-Ces deux extraits produisent le graphique à barres de la section précédente. Dans les deux cas, on retrouve les mêmes réflexes : **tri par valeur**, **barres horizontales** pour lire les noms sans pencher la tête, **étiquettes directes** plutôt qu'une légende, titre qui dit ce qu'il montre.
+Ces deux extraits produisent un graphique à barres du même type que celui de la section précédente. Dans les deux cas, on retrouve les mêmes réflexes : **tri par valeur**, **barres horizontales** pour lire les noms sans pencher la tête, **étiquettes directes** plutôt qu'une légende, titre qui dit ce qu'il montre.
 
 ## Les outils, selon le contexte
 
@@ -229,7 +229,7 @@ Une couleur d'accent sur un fond gris vaut mieux qu'un arc-en-ciel. Même donné
 ## Les erreurs les plus courantes
 
 - **Axe tronqué** : un axe vertical qui ne démarre pas à zéro pour des barres exagère les écarts.
-- **Camembert pour tout** : à partir de cinq parts, un diagramme en barres est toujours plus clair.
+- **Camembert pour tout** : à partir de cinq parts, un diagramme en barres est presque toujours plus clair.
 - **3D et effets** : ils déforment les proportions sans rien ajouter.
 - **Double axe** : on peut faire « corréler » presque n'importe quoi en jouant sur les échelles.
 - **Trop d'information** : un graphique qui répond à trois questions n'en répond à aucune. Faites-en trois.
@@ -237,7 +237,7 @@ Une couleur d'accent sur un fond gris vaut mieux qu'un arc-en-ciel. Même donné
 
 ### Le même jeu de données, deux messages
 
-L'**axe tronqué** transforme trois points d'écart en un bond spectaculaire. À gauche, l'axe démarre à 70 : le T3 paraît trois fois plus haut que le T1. À droite, avec un axe à zéro, l'écart apparaît tel qu'il est.
+L'**axe tronqué** transforme quatre points d'écart en un bond spectaculaire. À gauche, l'axe démarre à 70 : le T3 paraît trois fois plus haut que le T1. À droite, avec un axe à zéro, l'écart apparaît tel qu'il est.
 
 <ChartRow>
   <ColumnChart

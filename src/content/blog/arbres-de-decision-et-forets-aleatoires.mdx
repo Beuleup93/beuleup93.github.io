@@ -153,7 +153,7 @@ flowchart LR
 Chaque arbre est profond et sur-apprend à sa façon, mais ses erreurs diffèrent de celles des autres : en moyenne, elles s'annulent en partie. La variance baisse sans que le biais augmente.
 
 <RegionMap
-  title={`Une forêt de 100 arbres lisse les frontières : ${fmt(maps.forest.test * 100)} % sur de nouvelles données, contre ${fmt(maps.full.test * 100)} % pour un arbre seul`}
+  title={`Une forêt de 100 arbres lisse les frontières : ${fmt(maps.forest.test * 100)} % sur de nouvelles données, contre ${fmt(maps.full.test * 100)} % pour un arbre sans limite de profondeur`}
   alt="Carte de décision à frontières lissées : les couleurs passent progressivement d'une classe à l'autre, sans les petits îlots de l'arbre sans limite."
   grid={maps.forest.grid}
   points={maps.train}
@@ -171,7 +171,7 @@ La carte montre un bénéfice supplémentaire : la moyenne produit une **probabi
 ### Combien d'arbres ?
 
 <MultiLineChart
-  title={`Un arbre seul atteint ${fmt(forestCurve.first)} % en moyenne ; avec 60 arbres, la forêt atteint ${fmt(forestCurve.last)} %`}
+  title={`Une forêt d'un seul arbre atteint ${fmt(forestCurve.first)} % en moyenne ; avec 60 arbres, la forêt atteint ${fmt(forestCurve.last)} %`}
   alt="Courbe de précision de test selon le nombre d'arbres de la forêt, qui progresse vite puis se stabilise, comparée à la ligne horizontale d'un arbre unique sans limite de profondeur."
   labels={forestCurve.labels}
   series={[
@@ -209,7 +209,7 @@ Pour le voir, on construit un jeu avec 6 variables : deux informatives, une copi
   rows={importance.rows}
   max={100}
   suffix=" %"
-  caption={`Simulation : forêt de 100 arbres, précision de test de ${fmt(importance.base)} %. Chaque mesure est exprimée en part du total (somme égale à 100 %).`}
+  caption={`Simulation : forêt de 100 arbres, précision de test de ${fmt(importance.base)} %. Chaque mesure est exprimée en part du total (somme égale à 100 %) ; les valeurs de permutation négatives sont ramenées à 0.`}
 />
 
 Deux enseignements. D'abord, l'importance par impureté **donne du crédit à des variables de bruit** (elles servent à ajuster le bruit des données d'apprentissage). Ensuite, la variable x3, copie de x1, voit son importance **diluée** : quand deux variables sont corrélées, la forêt se partage entre elles, et la permutation de l'une est compensée par l'autre. L'importance ne dit donc pas « cette variable est sans intérêt », mais « le modèle n'en a pas besoin, vu les autres ».

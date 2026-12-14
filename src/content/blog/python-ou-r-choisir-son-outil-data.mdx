@@ -77,7 +77,7 @@ modele = smf.ols("valeur ~ C(groupe) + age", data=df).fit()
 print(modele.summary())
 ```
 
-Les deux donnent un résultat équivalent, et `statsmodels` a repris la notation « formule » de R. Mais dès que les méthodes se spécialisent (modèles mixtes non linéaires, analyse de survie avancée, méthodes bayésiennes de niche), la **première implémentation publiée par les statisticiens est presque toujours un package R**. À l'inverse, dès qu'il faut entraîner un réseau de neurones, servir une API ou orchestrer un pipeline, tout l'outillage est en Python.
+Les deux donnent un résultat équivalent, et `statsmodels` a repris la notation « formule » de R. Mais dès que les méthodes se spécialisent (modèles mixtes non linéaires, analyse de survie avancée, méthodes bayésiennes de niche), la **première implémentation publiée par les statisticiens est souvent un package R**. À l'inverse, dès qu'il faut entraîner un réseau de neurones, servir une API ou orchestrer un pipeline, tout l'outillage est en Python.
 
 ## Et la performance ?
 
@@ -123,7 +123,7 @@ Plutôt que de trancher, on peut les articuler :
 
 1. **Via des formats ouverts** : Parquet ou CSV propres comme frontière entre un pipeline Python et une analyse R.
 2. **Via `reticulate`** (appeler Python depuis R) ou `rpy2` (l'inverse) pour des cas ponctuels.
-3. **Via Quarto** pour des rapports qui mêlent code R et Python dans un même document reproductible.
+3. **Via Quarto**, avec le package `reticulate` côté R, pour des rapports qui mêlent code R et Python dans un même document reproductible.
 
 ### Un exemple de frontière claire
 
@@ -145,7 +145,7 @@ library(arrow)
 df <- read_parquet("data/clean/mesures.parquet")
 ```
 
-Parquet conserve les types (dates, entiers, catégories) et la compression, ce qui évite les ambiguïtés d'un CSV (séparateur décimal, encodage, dates). Quarto, de son côté, exécute indifféremment des blocs Python et R dans un même document reproductible.
+Parquet conserve les types (dates, entiers, catégories) et la compression, ce qui évite les ambiguïtés d'un CSV (séparateur décimal, encodage, dates). Quarto, de son côté, produit des documents reproductibles à partir de code Python ou R (et permet de les mêler avec `reticulate`).
 
 ## Les habitudes qui valent dans les deux
 
@@ -156,4 +156,4 @@ Parquet conserve les types (dates, entiers, catégories) et la compression, ce q
 
 ## À retenir
 
-Apprenez-en un à fond, lisez l'autre sans complexe. Un data engineer qui sait lire du R et un statisticien qui sait lire du Python ont déjà évité la moitié des malentendus d'une équipe.
+Apprenez-en un à fond, lisez l'autre sans complexe. Un data engineer qui sait lire du R et un statisticien qui sait lire du Python ont déjà évité beaucoup de malentendus dans une équipe.

@@ -104,9 +104,7 @@ with mlflow.start_run(run_name="rf-baseline") as run:
     mlflow.log_params(params)
     mlflow.log_metric("auc_test", auc)
     mlflow.set_tag("data_version", "2026-11-01")
-    # Selon la version de MLflow, le nom de l'artefact se passe en 2e argument
-    # (artifact_path) ou via `name=` : voir la documentation de votre version.
-    mlflow.sklearn.log_model(model, "model")
+    mlflow.sklearn.log_model(model, name="model")  # MLflow 3 ; en MLflow 2 : log_model(model, "model")
 
 # Enregistrer cette exécution comme version candidate dans le registre
 mlflow.register_model(f"runs:/{run.info.run_id}/model", "churn-classifier")
@@ -146,6 +144,7 @@ schema.validate(df)  # lève une exception si une règle est violée
 **Le modèle** : une barre de qualité à franchir avant tout déploiement, et des tests de comportement.
 
 ```python title="tests_modele.py"
+import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 def test_auc_minimal(model, X_test, y_test):
@@ -158,10 +157,11 @@ def test_pas_de_regression_par_segment(model, X_test, y_test, segments):
         auc = roc_auc_score(y_test[masque], model.predict_proba(X_test[masque])[:, 1])
         assert auc >= 0.70, f"Segment {nom} : AUC {auc:.3f}"
 
-def test_monotonie(model, client_type):
-    # Toutes choses égales, plus d'appels au support ne doit pas faire baisser le risque
-    bas = model.predict_proba([{**client_type, "nb_appels_support": 0}])[0][1]
-    haut = model.predict_proba([{**client_type, "nb_appels_support": 10}])[0][1]
+def test_comportement_attendu(model, client_type):
+    # Contrôle de bon sens (pas une garantie mathématique : une forêt n'est pas monotone par construction).
+    # Toutes choses égales, plus d'appels au support ne doit pas faire baisser le risque.
+    lignes = pd.DataFrame([{**client_type, "nb_appels_support": n} for n in (0, 10)])
+    bas, haut = model.predict_proba(lignes)[:, 1]
     assert haut >= bas
 ```
 
@@ -329,14 +329,14 @@ print(f"KS  = {stat:.3f} (p = {p:.4f})")
 La performance réelle n'est connue qu'avec **retard** : on ne sait si un client a quitté l'entreprise que plusieurs semaines après la prédiction. D'où l'importance de surveiller la dérive des entrées comme **signal précoce**, en attendant les étiquettes.
 
 <MultiLineChart
-  title={`Sans réentraînement, la précision tombe à ${mlopsStats.finalSans} % ; avec un réentraînement déclenché, elle remonte à ${mlopsStats.finalAvec} %`}
-  alt="Deux courbes hebdomadaires de précision. Les deux baissent jusqu'à la semaine 14 ; ensuite la courbe sans réentraînement continue de chuter tandis que celle avec réentraînement remonte au-dessus de 90 %."
+  title={`Sans réentraînement, la précision tombe à ${mlopsStats.finalSans} % ; avec un réentraînement déclenché, elle se maintient autour de ${mlopsStats.finalAvec} %`}
+  alt="Deux courbes hebdomadaires de précision. Les deux baissent jusqu'à la semaine 14 ; ensuite la courbe sans réentraînement continue de chuter tandis que celle avec réentraînement remonte vers 91 % après la semaine 15, puis redescend lentement."
   labels={decay.labels}
   series={[
     { name: 'Sans réentraînement', values: decay.sans, color: 'c2' },
     { name: 'Avec réentraînement', values: decay.avec, color: 'accent' },
   ]}
-  min={70}
+  min={60}
   max={95}
   step={5}
   threshold={{ value: 85, text: 'Seuil d’alerte : 85 %' }}

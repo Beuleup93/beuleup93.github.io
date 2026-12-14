@@ -95,7 +95,7 @@ Un classifieur produit en réalité un **score** (une probabilité estimée). La
 
 <MultiLineChart
   title={`Plus le seuil monte, plus la précision augmente et le rappel chute ; le meilleur F1 (${pct(thresholdSweep.bestF1)} %) est atteint vers ${String(thresholdSweep.bestT.toFixed(2)).replace('.', ',')}`}
-  alt="Trois courbes selon le seuil de décision : la précision monte de 20 à presque 100 pour cent, le rappel descend de près de 100 à presque 0 pour cent, le F1 forme une cloche dont le maximum est atteint à un seuil intermédiaire."
+  alt="Trois courbes selon le seuil de décision : la précision monte d'environ 22 à 95 pour cent, le rappel descend de près de 100 à environ 10 pour cent, le F1 forme une cloche dont le maximum est atteint à un seuil intermédiaire."
   labels={thresholdSweep.labels}
   series={[
     { name: 'Précision', values: thresholdSweep.precision, color: 'accent' },
@@ -132,7 +132,7 @@ La courbe **ROC** balaie tous les seuils possibles et trace, pour chacun, le tau
 L'**AUC** (aire sous la courbe) résume la courbe en un nombre : 0,5 pour le hasard, 1 pour un modèle parfait. Elle s'interprète comme la probabilité qu'un positif tiré au hasard reçoive un score supérieur à celui d'un négatif tiré au hasard.
 
 <XYCurves
-  title={`Même modèle, mêmes scores : la ROC ressemble à elle-même quelle que soit la rareté des positifs (AUC ${dec(balancedCurves.aucRoc, 2)} contre ${dec(rareCurves.aucRoc, 2)})`}
+  title={`Même mécanisme de scores : la ROC ressemble à elle-même quelle que soit la rareté des positifs (AUC ${dec(balancedCurves.aucRoc, 2)} contre ${dec(rareCurves.aucRoc, 2)})`}
   alt="Deux courbes ROC quasiment superposées, bien au-dessus de la diagonale du hasard, l'une pour 20 pour cent de positifs et l'autre pour 1 pour cent."
   series={[
     { name: '20 % de positifs', points: compare.rocBalanced, color: 'accent' },
@@ -159,7 +159,7 @@ La courbe **précision-rappel** trace la précision en fonction du rappel. Elle 
   ]}
   xLabel="Rappel"
   yLabel="Précision"
-  caption={`Simulation : mêmes scores que le graphique précédent. L'aire sous la courbe précision-rappel vaut ${dec(balancedCurves.aucPr, 2)} pour 20 % de positifs et ${dec(rareCurves.aucPr, 2)} pour 1 %, alors que l'AUC ROC reste proche de ${dec(rareCurves.aucRoc, 2)}.`}
+  caption={`Simulation : même mécanisme de scores que le graphique précédent, appliqué à un autre échantillon. L'aire sous la courbe précision-rappel vaut ${dec(balancedCurves.aucPr, 2)} pour 20 % de positifs et ${dec(rareCurves.aucPr, 2)} pour 1 %, alors que l'AUC ROC reste proche de ${dec(rareCurves.aucRoc, 2)}.`}
 />
 
 La leçon est importante : un modèle avec une **AUC ROC de {dec(rareCurves.aucRoc, 2)}** peut avoir, sur une classe rare, une précision de **{pct(rareAt.precision, 0)} %** : sur {rareAt.tp + rareAt.fp} alertes, seules {rareAt.tp} sont de vraies fraudes. Ce n'est pas un défaut du modèle, c'est une conséquence mathématique de la rareté. Mais c'est exactement ce que les équipes qui traitent les alertes vivront au quotidien.

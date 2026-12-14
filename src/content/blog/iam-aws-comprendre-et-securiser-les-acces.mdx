@@ -7,7 +7,7 @@ tags: [aws, iam, sécurité, moindre-privilège, cloud]
 draft: false
 ---
 
-Presque tous les incidents de sécurité sur AWS commencent par la même question : **qui a le droit de faire quoi, sur quelle ressource, et dans quelles conditions ?** Le service qui répond à cette question s'appelle **IAM** (*Identity and Access Management*). Il est gratuit, présent dans chaque compte, et il conditionne tout le reste : S3, Glue, SageMaker, Lambda, Redshift…
+Une grande partie des problèmes de sécurité sur AWS tient à un défaut de maîtrise des accès. La question à se poser : **qui a le droit de faire quoi, sur quelle ressource, et dans quelles conditions ?** Le service qui répond à cette question s'appelle **IAM** (*Identity and Access Management*). Il est gratuit, présent dans chaque compte, et il conditionne tout le reste : S3, Glue, SageMaker, Lambda, Redshift…
 
 Cet article part des bases et va jusqu'à ce que l'on utilise vraiment au quotidien : lire une politique, comprendre pourquoi un accès est refusé, donner des droits minimaux à un job de données, et éviter les erreurs qui coûtent cher.
 
@@ -284,7 +284,7 @@ Personne n'écrit la politique parfaite du premier coup. Une approche qui foncti
 
 ## Les erreurs les plus fréquentes
 
-- **Utiliser l'utilisateur racine** au quotidien. Il a tous les droits et on ne peut pas les limiter. Activez-lui un MFA, ne créez **aucune clé d'accès** pour lui, et réservez-le aux rares tâches qui l'exigent.
+- **Utiliser l'utilisateur racine** au quotidien. Il a tous les droits par défaut et les politiques IAM ne le limitent pas. Activez-lui un MFA, ne créez **aucune clé d'accès** pour lui, et réservez-le aux rares tâches qui l'exigent.
 - **`"Action": "*"` et `"Resource": "*"`** « pour que ça marche ». C'est un administrateur déguisé.
 - **Clés d'accès dans le code, un notebook ou Git.** Utilisez des rôles. Si une clé a fuité, désactivez-la immédiatement, puis supprimez-la.
 - **Un seul rôle pour tout un projet.** Un rôle compromis donne alors accès à tout. Mieux vaut un rôle par charge de travail.
@@ -302,7 +302,7 @@ Quand un appel est refusé, voici l'ordre de lecture :
 4. Si l'accès traverse deux comptes, **les deux côtés** autorisent-ils ?
 5. Les **conditions** (MFA, IP, région, chiffrement) sont-elles remplies ?
 
-Les nouveaux messages d'erreur indiquent d'ailleurs souvent le type de politique responsable du refus : lisez-les en entier avant de modifier quoi que ce soit.
+Les messages d'erreur d'AWS indiquent d'ailleurs souvent le type de politique responsable du refus : lisez-les en entier avant de modifier quoi que ce soit.
 
 ## Vérifier et surveiller en continu
 
