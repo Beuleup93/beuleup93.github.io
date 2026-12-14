@@ -11,6 +11,8 @@ export interface Project {
   repo?: string;
   /** Lien vers l'application en ligne */
   url?: string;
+  /** Présentation détaillée, dépliable (facultative) */
+  details?: { title: string; text: string }[];
 }
 
 export interface ProjectGroup {
@@ -24,14 +26,44 @@ const gh = (name: string) => `https://github.com/Beuleup93/${name}`;
 export const projectGroups: ProjectGroup[] = [
   {
     title: 'Application web',
-    intro: 'Un produit complet, en ligne, utilisé par de vrais utilisateurs.',
+    intro: 'Un produit complet, en ligne, ouvert à tous.',
     items: [
       {
-        name: 'Foyer : gérer le quotidien à deux ou en famille',
+        name: 'Foyer : gérer son quotidien, seul(e), à deux ou en famille',
         description:
-          'Application web pour suivre au même endroit les dépenses, le budget, l’épargne par objectifs, les factures, les tâches, les courses partagées, le calendrier et les rappels. Installable comme une application sur le téléphone, avec une liste de courses utilisable hors connexion, des notifications sur l’appareil, un scan de tickets de caisse lu directement sur le téléphone, une interface en quatre langues, des exports et la suppression du compte. Hébergée en Allemagne, actuellement en phase de test.',
+          'Une seule application pour suivre ses dépenses et son budget, mettre de l’argent de côté, ne plus oublier une facture, un rendez-vous ou une tâche, et tenir la liste de courses. À utiliser seul(e) ou en partageant un foyer avec son conjoint ou sa famille. Elle s’ouvre dans le navigateur, s’installe sur le téléphone et fonctionne en quatre langues. Hébergée en Allemagne, actuellement en phase de test.',
         tags: ['PWA', 'Hors connexion', 'Notifications push', 'Multilingue', 'Confidentialité'],
         url: 'https://foyer-fr.duckdns.org',
+        details: [
+          {
+            title: 'Seul(e) ou à plusieurs',
+            text: 'Un compte suffit pour s’organiser soi-même. Pour partager, on invite son conjoint ou sa famille dans un même foyer : chacun voit alors les mêmes dépenses, le même calendrier, les mêmes tâches et la même liste de courses. Un autre foyer ne voit jamais le vôtre.',
+          },
+          {
+            title: 'Savoir où va l’argent',
+            text: 'On note une dépense en quelques secondes, ou on photographie le ticket de caisse : montant, date et magasin sont pré-remplis, et la photo est lue sur le téléphone sans être envoyée. Loyer et abonnements se saisissent une fois. Le budget du mois s’affiche sous forme de jauge avec ce qu’il reste par jour et une projection de fin de mois. Les statistiques et le bilan du mois montrent ce qui pèse le plus.',
+          },
+          {
+            title: 'Mettre de côté',
+            text: 'Des objectifs d’épargne (un voyage, un imprévu…), partagés ou rien que pour soi, avec l’avancement en un coup d’œil et un rappel chaque mois.',
+          },
+          {
+            title: 'Ne rien oublier',
+            text: 'L’accueil répond à « que dois-je faire aujourd’hui ? » : tâches, factures à payer et rendez-vous, avec un rond à toucher pour cocher. Le calendrier du foyer peut aussi se retrouver dans Google Agenda ou Apple Calendrier. Des rappels arrivent en notification sur l’appareil.',
+          },
+          {
+            title: 'Des courses sans friction',
+            text: 'Une liste permanente, rangée par rayon, que tout le foyer complète depuis son téléphone. Elle reste utilisable sans réseau au magasin. À la sortie, on note le montant du ticket en un geste, et la dépense est créée. Une fonction « Que cuisiner avec mes achats ? » propose trois plats à partir des ingrédients cochés.',
+          },
+          {
+            title: 'Qui doit quoi ?',
+            text: 'À deux ou en famille, Foyer calcule l’équilibre des dépenses partagées (parts égales ou réparties comme on le souhaite) et indique qui doit combien à qui, avec un remboursement noté d’un geste. Rien ne se paie dans l’application : elle tient les comptes.',
+          },
+          {
+            title: 'Vos données',
+            text: 'Aucune publicité, aucun traceur, aucune donnée revendue. On peut exporter ses données et supprimer son compte à tout moment.',
+          },
+        ],
       },
     ],
   },

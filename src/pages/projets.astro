@@ -7,7 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="Projets"
-  description={`Les projets de ${author.name} : une application web, des pipelines de données, le déploiement de modèles et des applications de data science et statistiques.`}
+  description={`Les projets de ${author.name} : Foyer, une application web de gestion du quotidien, des pipelines de données, le déploiement de modèles et des applications de data science et statistiques.`}
   path="/projets/"
   jsonLd={[
     {
@@ -35,7 +35,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <p class="text-muted mt-2 max-w-[62ch]">{g.intro}</p>
         <ul class="mt-6 grid gap-5 md:grid-cols-2">
           {g.items.map((p) => (
-            <li class="card">
+            <li class={`card ${p.details ? 'md:col-span-2' : ''}`}>
               <h3 class="text-lg leading-snug font-bold">{p.name}</h3>
               <p class="text-muted text-[0.9375rem]">{p.description}</p>
               <ul class="flex flex-wrap gap-1.5" aria-label="Technologies">
@@ -45,6 +45,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   </li>
                 ))}
               </ul>
+              {p.details && (
+                <details class="foyer-details">
+                  <summary class="text-accent cursor-pointer font-semibold underline underline-offset-4">
+                    Voir le détail : ce que Foyer permet de faire
+                  </summary>
+                  <dl class="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+                    {p.details.map((d) => (
+                      <div>
+                        <dt class="font-bold">{d.title}</dt>
+                        <dd class="text-muted mt-1 text-[0.9375rem]">{d.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
               <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1">
                 {p.url && (
                   <a
