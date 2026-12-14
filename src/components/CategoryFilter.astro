@@ -6,9 +6,8 @@ interface Props {
   categories: CategoryStat[];
   /** slug actif ; undefined = « Toutes » */
   current?: string;
-  total: number;
 }
-const { categories, current, total } = Astro.props;
+const { categories, current } = Astro.props;
 ---
 
 <nav aria-label="Filtrer par thématique" class="-mx-4 sm:mx-0">
@@ -18,7 +17,7 @@ const { categories, current, total } = Astro.props;
   >
     <li class="snap-start">
       <a class="chip" href={href('/articles/')} aria-current={current ? undefined : 'page'}>
-        Toutes<span class="count">{total}</span>
+        Toutes
       </a>
     </li>
     {categories.map((c) => (
@@ -29,7 +28,6 @@ const { categories, current, total } = Astro.props;
           aria-current={current === c.slug ? 'page' : undefined}
         >
           {c.label}
-          <span class="count">{c.count}</span>
         </a>
       </li>
     ))}
