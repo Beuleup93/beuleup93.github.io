@@ -18,7 +18,11 @@ const { categories, current, total } = Astro.props;
   >
     <li class="snap-start">
       <a class="chip" href={href('/articles/')} aria-current={current ? undefined : 'page'}>
-        Toutes<span class="count">{total}</span>
+        Toutes
+        <span class="count" title={`${total} articles`}>
+          {total}
+        </span>
+        <span class="sr-only"> ({total} articles)</span>
       </a>
     </li>
     {categories.map((c) => (
@@ -29,7 +33,13 @@ const { categories, current, total } = Astro.props;
           aria-current={current === c.slug ? 'page' : undefined}
         >
           {c.label}
-          <span class="count">{c.count}</span>
+          <span class="count" title={`${c.count} ${c.count > 1 ? 'articles' : 'article'}`}>
+            {c.count}
+          </span>
+          <span class="sr-only">
+            {' '}
+            ({c.count} {c.count > 1 ? 'articles' : 'article'})
+          </span>
         </a>
       </li>
     ))}
