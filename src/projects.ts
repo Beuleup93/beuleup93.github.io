@@ -7,8 +7,10 @@ export interface Project {
   name: string;
   description: string;
   tags: string[];
-  /** Lien vers le dépôt public */
-  repo: string;
+  /** Lien vers le dépôt public (absent si le code n'est pas public) */
+  repo?: string;
+  /** Lien vers l'application en ligne */
+  url?: string;
 }
 
 export interface ProjectGroup {
@@ -20,6 +22,19 @@ export interface ProjectGroup {
 const gh = (name: string) => `https://github.com/Beuleup93/${name}`;
 
 export const projectGroups: ProjectGroup[] = [
+  {
+    title: 'Application web',
+    intro: 'Un produit complet, en ligne, utilisé par de vrais utilisateurs.',
+    items: [
+      {
+        name: 'Foyer : gérer le quotidien à deux ou en famille',
+        description:
+          'Application web pour suivre au même endroit les dépenses, le budget, l’épargne par objectifs, les factures, les tâches, les courses partagées, le calendrier et les rappels. Installable comme une application sur le téléphone, avec une liste de courses utilisable hors connexion, des notifications sur l’appareil, un scan de tickets de caisse lu directement sur le téléphone, une interface en quatre langues, des exports et la suppression du compte. Hébergée en Allemagne, actuellement en phase de test.',
+        tags: ['PWA', 'Hors connexion', 'Notifications push', 'Multilingue', 'Confidentialité'],
+        url: 'https://foyer-fr.duckdns.org',
+      },
+    ],
+  },
   {
     title: 'Data engineering et MLOps',
     intro:

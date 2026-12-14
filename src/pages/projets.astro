@@ -7,7 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="Projets"
-  description={`Les projets publics de ${author.name} : pipelines de données, déploiement de modèles, applications de data science et statistiques.`}
+  description={`Les projets de ${author.name} : une application web, des pipelines de données, le déploiement de modèles et des applications de data science et statistiques.`}
   path="/projets/"
   jsonLd={[
     {
@@ -23,8 +23,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="kicker mb-3">Projets</p>
     <h1 class="h-display max-w-[18ch]">Ce que j’ai construit</h1>
     <p class="text-muted mt-4 max-w-[60ch] text-lg">
-      Des projets dont le code est public. Mes missions en entreprise ne le sont pas : elles sont
-      décrites dans <a href={href('/a-propos/')}>mon parcours</a>.
+      Une application en ligne et des projets dont le code est public. Mes missions en entreprise ne
+      le sont pas : elles sont décrites dans <a href={href('/a-propos/')}>mon parcours</a>.
     </p>
 
     {projectGroups.map((g) => (
@@ -45,14 +45,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   </li>
                 ))}
               </ul>
-              <a
-                class="text-accent mt-auto font-semibold underline underline-offset-4"
-                href={p.repo}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Voir le code sur GitHub<span class="sr-only"> : {p.name} (nouvel onglet)</span> →
-              </a>
+              <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1">
+                {p.url && (
+                  <a
+                    class="text-accent font-semibold underline underline-offset-4"
+                    href={p.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Ouvrir l’application<span class="sr-only"> : {p.name} (nouvel onglet)</span> →
+                  </a>
+                )}
+                {p.repo && (
+                  <a
+                    class="text-accent font-semibold underline underline-offset-4"
+                    href={p.repo}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Voir le code sur GitHub<span class="sr-only"> : {p.name} (nouvel onglet)</span>{' '}
+                    →
+                  </a>
+                )}
+              </p>
             </li>
           ))}
         </ul>

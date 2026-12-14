@@ -91,6 +91,9 @@ test('page Projets : projets publics avec liens vers GitHub', async ({ page }) =
   expect(await links.count()).toBeGreaterThanOrEqual(10);
   await expect(links.first()).toHaveAttribute('href', /^https:\/\/github\.com\/Beuleup93\//);
   await expect(links.first()).toHaveAttribute('rel', /noopener/);
+  const app = page.getByRole('link', { name: /Ouvrir l’application/ });
+  await expect(app).toHaveAttribute('href', 'https://foyer-fr.duckdns.org');
+  await expect(app).toHaveAttribute('rel', /noopener/);
 });
 
 test.describe('Article', () => {
