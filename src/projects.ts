@@ -38,6 +38,10 @@ export const projectGroups: ProjectGroup[] = [
         url: 'https://foyer-fr.duckdns.org',
         images: [
           {
+            src: '/projets/foyer-connexion.webp',
+            alt: 'Page de connexion de Foyer : champs email et mot de passe, lien « Mot de passe oublié » et lien pour créer un compte.',
+          },
+          {
             src: '/projets/foyer-plus.webp',
             alt: 'Menu Plus de Foyer : accès au budget, aux objectifs d’épargne, à l’équilibre (qui doit quoi), aux factures, aux statistiques et au bilan du mois.',
           },
@@ -48,10 +52,6 @@ export const projectGroups: ProjectGroup[] = [
           {
             src: '/projets/foyer-courses.webp',
             alt: 'Liste de courses de Foyer rangée par rayon (frais, fruits et légumes, épicerie), avec un bouton pour noter la dépense au passage en caisse.',
-          },
-          {
-            src: '/projets/foyer-connexion.webp',
-            alt: 'Page de connexion de Foyer : champs email et mot de passe, lien « Mot de passe oublié » et lien pour créer un compte.',
           },
         ],
         details: [
