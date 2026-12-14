@@ -307,11 +307,12 @@ test.describe('SEO', () => {
 });
 
 test.describe('Commentaires (Giscus)', () => {
-  test('désactivés par défaut : aucune requête vers giscus.app', async ({ page }) => {
+  test("section présente, mais rien n'est chargé avant le clic", async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
     await page.goto('/articles/quest-ce-quun-agent-ia/');
-    await expect(page.locator('[data-comments]')).toHaveCount(0);
+    await expect(page.locator('[data-comments]')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Afficher les commentaires' })).toBeVisible();
     expect(requests.filter((u) => u.includes('giscus'))).toEqual([]);
   });
 });

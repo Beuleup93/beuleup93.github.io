@@ -49,10 +49,10 @@ export const socials: readonly { label: string; href: string; icon: 'github' | '
  * Rien n'est chargé depuis giscus.app avant que le lecteur clique sur « Afficher les commentaires ».
  */
 export const comments = {
-  repo: '', // « utilisateur/depot » public, avec les Discussions activées
-  repoId: '',
-  category: 'Commentaires',
-  categoryId: '',
+  repo: 'Beuleup93/beuleup93.github.io', // « utilisateur/depot » public, avec les Discussions activées
+  repoId: 'R_kgDOWP14xw',
+  category: 'Announcements',
+  categoryId: 'DIC_kwDOWP14x84DNbeZ',
   reactions: true,
 } as const;
 
