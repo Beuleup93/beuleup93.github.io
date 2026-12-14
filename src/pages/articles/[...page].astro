@@ -13,6 +13,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 
 const { page } = Astro.props;
 const cats = await getActiveCategories();
+const total = (await getPosts()).length;
 const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
 ---
 
@@ -24,7 +25,7 @@ const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
   <div class="container-page pt-10 sm:pt-14">
     <h1 class="h-display">Articles</h1>
     <div class="mt-6">
-      <CategoryFilter categories={cats} />
+      <CategoryFilter categories={cats} total={total} />
     </div>
     {page.data.length > 0 ? (
       <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

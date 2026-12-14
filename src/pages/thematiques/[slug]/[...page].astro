@@ -16,14 +16,14 @@ export const getStaticPaths = (async ({ paginate }) => {
       posts.filter((p) => p.data.category === cat.slug),
       {
         params: { slug: cat.slug },
-        props: { cat, cats },
+        props: { cat, cats, total: posts.length },
         pageSize: site.pageSize,
       },
     ),
   );
 }) satisfies GetStaticPaths;
 
-const { page, cat, cats } = Astro.props;
+const { page, cat, cats, total } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = page.url.current.slice(base.length);
 const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
@@ -83,7 +83,7 @@ const suffix = page.currentPage > 1 ? ` — page ${page.currentPage}` : '';
       </a>
     </p>
     <div class="mt-8">
-      <CategoryFilter categories={cats} current={cat.slug} />
+      <CategoryFilter categories={cats} current={cat.slug} total={total} />
     </div>
     <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {page.data.map((p) => (
