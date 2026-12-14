@@ -1,0 +1,293 @@
+---
+title: "Arbres de décision et forêts aléatoires : comprendre, régler, interpréter"
+description: "Comment un arbre choisit ses questions, pourquoi il sur-apprend et comment une forêt aléatoire corrige le problème. Gini, profondeur, importance des variables, avec des graphiques calculés."
+pubDate: 2026-12-14
+category: ml
+series:
+  name: Parcours machine learning
+  part: 3
+tags: [arbres de décision, random forest, sur-apprentissage, scikit-learn]
+draft: false
+---
+
+import RegionMap from '../../components/charts/RegionMap.astro';
+import MultiLineChart from '../../components/charts/MultiLineChart.astro';
+import GroupedBars from '../../components/charts/GroupedBars.astro';
+import { maps, depthCurve, forestCurve, importance, fmt } from '../../data/trees';
+
+Un **arbre de décision** est un modèle que l'on peut lire à voix haute : « si le revenu est supérieur à tel seuil, et si l'ancienneté est inférieure à tel autre, alors… ». Il ne demande ni normalisation des données ni hypothèse sur leur forme, il gère des variables de natures mélangées et il est facile à expliquer. En contrepartie, un arbre seul est **instable et sur-apprend facilement**. Les **forêts aléatoires** corrigent largement ce défaut en moyennant beaucoup d'arbres.
+
+Cet article suit la progression suivante : comment un arbre choisit ses questions, à quoi ressemblent ses décisions, pourquoi il sur-apprend, comment une forêt y remédie, et comment lire l'importance des variables sans se faire piéger. Les graphiques sont **calculés à la construction du site** : les arbres et les forêts ci-dessous sont réellement construits, sur des données simulées (graine fixe).
+
+## Un arbre, c'est une suite de questions
+
+Voici un arbre minuscule pour accorder ou refuser un crédit. Chaque nœud pose une question sur une variable, chaque branche est une réponse, chaque **feuille** donne la prédiction.
+
+```mermaid
+flowchart TD
+  A{Revenu mensuel supérieur à 2 500 € ?} -- oui --> B{Défaut de paiement passé ?}
+  A -- non --> C{Ancienneté supérieure à 3 ans ?}
+  B -- non --> D[Accepter]
+  B -- oui --> E[Refuser]
+  C -- oui --> F[Accepter]
+  C -- non --> G[Refuser]
+```
+
+| Terme | Sens |
+| --- | --- |
+| **Racine** | Le premier nœud, qui voit toutes les observations |
+| **Nœud interne** | Une question qui sépare les observations en deux groupes |
+| **Feuille** | Un nœud final : la prédiction est la classe majoritaire (ou la moyenne en régression) |
+| **Profondeur** | Le nombre maximal de questions successives pour atteindre une feuille |
+
+Le même principe fonctionne en **régression** : la feuille prédit alors la moyenne des valeurs de ses observations.
+
+## Comment l'arbre choisit la bonne question
+
+L'arbre ne devine pas : à chaque nœud, il teste **toutes les questions possibles** (chaque variable, chaque seuil) et garde celle qui rend les deux groupes les plus **purs**, c'est-à-dire les plus homogènes. La mesure de pureté la plus courante est l'**impureté de Gini** :
+
+`Gini = 1 − (proportion de la classe A)² − (proportion de la classe B)²`
+
+Elle vaut 0 pour un groupe parfaitement pur et 0,5 pour un mélange moitié-moitié (deux classes).
+
+Un exemple chiffré. Un nœud contient 10 observations : 5 de la classe A et 5 de la classe B, donc un Gini de 1 − 0,25 − 0,25 = **0,5**. Une question possible les sépare en deux groupes de 5 :
+
+| Groupe | Contenu | Calcul | Gini |
+| --- | --- | --- | --- |
+| Gauche | 4 A et 1 B | 1 − 0,8² − 0,2² | 0,32 |
+| Droite | 1 A et 4 B | 1 − 0,2² − 0,8² | 0,32 |
+| **Moyenne pondérée** | 5 et 5 observations | (5 × 0,32 + 5 × 0,32) / 10 | **0,32** |
+
+Le **gain** est la baisse d'impureté : 0,5 − 0,32 = **0,18**. L'arbre retient la question qui maximise ce gain, puis recommence indépendamment dans chaque groupe, jusqu'à une condition d'arrêt (profondeur maximale, nombre minimal d'observations par feuille, plus de gain possible).
+
+Cette stratégie est dite **gloutonne** : elle optimise chaque question isolément, sans garantie d'obtenir le meilleur arbre global. Elle est cependant rapide, et c'est ce qui rend les arbres praticables.
+
+## À quoi ressemblent les décisions d'un arbre
+
+Voyons un arbre sur un problème à deux variables : deux « demi-lunes » de points de classes différentes, avec du bruit. Voici un arbre de **profondeur 3**.
+
+<RegionMap
+  title={`Un arbre de profondeur 3 découpe le plan en rectangles : ${fmt(maps.shallow.test * 100)} % de bonnes réponses sur de nouvelles données`}
+  alt="Carte de décision en deux couleurs : le plan est découpé en quelques rectangles alignés sur les axes, qui séparent grossièrement les deux demi-lunes de points."
+  grid={maps.shallow.grid}
+  points={maps.train}
+  bounds={maps.bounds}
+  summary={[
+    ['Feuilles', String(maps.shallow.leaves)],
+    ['Précision en apprentissage', `${fmt(maps.shallow.train * 100)} %`],
+    ['Précision sur 600 nouvelles observations', `${fmt(maps.shallow.test * 100)} %`],
+  ]}
+  caption="Simulation : 150 observations d'apprentissage (points), bruit élevé pour que les classes se chevauchent. Le fond indique la classe prédite ; l'opacité traduit la confiance."
+/>
+
+Deux caractéristiques propres aux arbres apparaissent : les frontières sont **parallèles aux axes** (chaque question porte sur une seule variable) et la décision est **constante par morceaux**. Une frontière diagonale ou courbe doit être approchée par des « marches d'escalier ».
+
+## Le grand défaut : le sur-apprentissage
+
+Si on laisse l'arbre grandir sans limite, il continue à poser des questions jusqu'à ce que chaque feuille soit pure. Il **mémorise** alors le bruit des données d'apprentissage.
+
+<RegionMap
+  title={`Un arbre sans limite apprend tout par cœur : ${fmt(maps.full.train * 100, 0)} % en apprentissage, mais seulement ${fmt(maps.full.test * 100)} % sur de nouvelles données`}
+  alt="Carte de décision très morcelée : de petits îlots de couleur entourent chaque point isolé, avec un découpage beaucoup plus complexe que la forme réelle des deux demi-lunes."
+  grid={maps.full.grid}
+  points={maps.train}
+  bounds={maps.bounds}
+  summary={[
+    ['Feuilles', String(maps.full.leaves)],
+    ['Précision en apprentissage', `${fmt(maps.full.train * 100)} %`],
+    ['Précision sur 600 nouvelles observations', `${fmt(maps.full.test * 100)} %`],
+  ]}
+  caption="Même jeu de données, même méthode, sans limite de profondeur : de petits îlots apparaissent autour de points isolés."
+/>
+
+Le symptôme classique est l'écart entre la performance sur les données d'apprentissage et celle sur des données jamais vues. La courbe suivante le montre en faisant varier la profondeur maximale.
+
+<MultiLineChart
+  title={`Au-delà de la profondeur ${depthCurve.bestDepth}, l'arbre gagne en apprentissage mais perd en test : le meilleur compromis est un arbre peu profond`}
+  alt="Deux courbes selon la profondeur maximale : la précision d'apprentissage monte jusqu'à 100 pour cent, alors que la précision de test monte d'abord puis redescend après les premières profondeurs."
+  labels={depthCurve.labels}
+  series={[
+    { name: 'Apprentissage', values: depthCurve.train, color: 'c1' },
+    { name: 'Test', values: depthCurve.test, color: 'accent' },
+  ]}
+  min={60}
+  max={100}
+  step={10}
+  xHeader="Profondeur maximale"
+  unit="%"
+  digits={1}
+  yLabel="Précision (%)"
+  labelEvery={2}
+  caption="Simulation : 150 observations d'apprentissage, 600 observations de test. Chaque point est un arbre reconstruit avec la profondeur indiquée."
+/>
+
+C'est le **compromis biais-variance** : un arbre trop simple ne capte pas la structure (biais élevé), un arbre trop profond suit le bruit (variance élevée). Les réglages qui contrôlent la complexité :
+
+| Hyperparamètre (scikit-learn) | Effet | Piste de départ |
+| --- | --- | --- |
+| `max_depth` | Limite le nombre de questions successives | 3 à 8 |
+| `min_samples_leaf` | Impose un effectif minimal par feuille : évite les feuilles « sur mesure » | 5 à 50 selon la taille du jeu |
+| `min_samples_split` | Effectif minimal pour tenter une séparation | 10 à 100 |
+| `ccp_alpha` | **Élagage** : supprime les branches dont le gain ne justifie pas la complexité | Choisi par validation croisée |
+
+On règle ces valeurs par **validation croisée**, jamais sur le jeu de test (voir l'article sur [l'évaluation d'un classifieur](/articles/evaluer-un-classifieur-au-dela-de-laccuracy/)).
+
+## La forêt aléatoire : la sagesse de la foule
+
+Au lieu de chercher un arbre parfait, on en construit **beaucoup d'imparfaits** et on moyenne leurs avis. Pour que la moyenne serve à quelque chose, il faut que les arbres soient **différents**. Deux sources de hasard les rendent différents :
+
+1. **Le bagging** : chaque arbre est entraîné sur un échantillon tiré **avec remise** parmi les observations (environ 63 % d'observations distinctes), donc sur un jeu légèrement différent.
+2. **Un sous-ensemble de variables à chaque nœud** (`max_features`) : l'arbre ne peut choisir sa question que parmi quelques variables tirées au hasard, ce qui décorrèle les arbres.
+
+```mermaid
+flowchart LR
+  D[Données d'apprentissage] --> B1[Échantillon 1] --> T1[Arbre 1]
+  D --> B2[Échantillon 2] --> T2[Arbre 2]
+  D --> B3[Échantillon N] --> T3[Arbre N]
+  T1 --> V{Vote ou moyenne}
+  T2 --> V
+  T3 --> V
+  V --> P[Prédiction finale]
+```
+
+Chaque arbre est profond et sur-apprend à sa façon, mais ses erreurs diffèrent de celles des autres : en moyenne, elles s'annulent en partie. La variance baisse sans que le biais augmente.
+
+<RegionMap
+  title={`Une forêt de 100 arbres lisse les frontières : ${fmt(maps.forest.test * 100)} % sur de nouvelles données, contre ${fmt(maps.full.test * 100)} % pour un arbre seul`}
+  alt="Carte de décision à frontières lissées : les couleurs passent progressivement d'une classe à l'autre, sans les petits îlots de l'arbre sans limite."
+  grid={maps.forest.grid}
+  points={maps.train}
+  bounds={maps.bounds}
+  summary={[
+    ['Arbres', '100'],
+    ['Précision en apprentissage', `${fmt(maps.forest.train * 100)} %`],
+    ['Précision sur 600 nouvelles observations', `${fmt(maps.forest.test * 100)} %`],
+  ]}
+  caption="Mêmes données. Le fond est la probabilité moyenne des 100 arbres : les zones d'incertitude (couleur pâle) apparaissent naturellement."
+/>
+
+La carte montre un bénéfice supplémentaire : la moyenne produit une **probabilité**, donc une mesure de confiance, et non un simple oui ou non.
+
+### Combien d'arbres ?
+
+<MultiLineChart
+  title={`Un arbre seul atteint ${fmt(forestCurve.first)} % en moyenne ; avec 60 arbres, la forêt atteint ${fmt(forestCurve.last)} %`}
+  alt="Courbe de précision de test selon le nombre d'arbres de la forêt, qui progresse vite puis se stabilise, comparée à la ligne horizontale d'un arbre unique sans limite de profondeur."
+  labels={forestCurve.labels}
+  series={[
+    { name: 'Forêt', values: forestCurve.forest, color: 'accent' },
+    { name: 'Un arbre sans limite', values: forestCurve.single, color: 'c2' },
+  ]}
+  min={60}
+  max={100}
+  step={10}
+  xHeader="Nombre d'arbres"
+  unit="%"
+  digits={1}
+  yLabel="Précision de test (%)"
+  labelEvery={10}
+  caption="Simulation : pour chaque nombre d'arbres, moyenne de 15 tirages parmi 100 arbres construits, évaluée sur 600 observations de test."
+/>
+
+Ajouter des arbres ne fait **jamais sur-apprendre** une forêt : la précision plafonne puis se stabilise, au prix d'un temps de calcul plus long. Une centaine d'arbres suffit presque toujours.
+
+Un point d'honnêteté : sur cet exemple, la forêt ({fmt(maps.forest.test * 100)} %) dépasse nettement l'arbre sans limite ({fmt(maps.full.test * 100)} %), mais elle ne bat pas l'arbre peu profond bien réglé ({fmt(depthCurve.bestTest)} %). Une forêt n'est pas magique ; son avantage est d'être **performante sans réglage fin** de la profondeur, et plus stable d'un échantillon à l'autre.
+
+## L'importance des variables, et son piège
+
+Une forêt offre une mesure d'**importance des variables**. Il en existe deux, qui ne disent pas la même chose :
+
+- **Importance par impureté** (MDI, _mean decrease in impurity_) : somme des gains obtenus par chaque variable dans tous les arbres. Elle est gratuite (calculée pendant l'entraînement), mais **biaisée en faveur des variables qui offrent beaucoup de seuils possibles** et mesurée sur les données d'apprentissage.
+- **Importance par permutation** : on mélange aléatoirement une variable dans le jeu de test et on mesure la **baisse de performance**. Elle reflète l'utilité réelle pour prédire de nouvelles données.
+
+Pour le voir, on construit un jeu avec 6 variables : deux informatives, une copie bruitée de la première, et trois variables de pur bruit.
+
+<GroupedBars
+  title="L'importance par impureté attribue à des variables de pur bruit une part d'importance, la permutation les ramène à zéro"
+  alt="Barres groupées pour six variables : les variables de bruit x4, x5 et x6 reçoivent environ un cinquième de l'importance par impureté mais zéro par permutation. La variable x1 domine dans les deux mesures."
+  series={['Impureté (MDI)', 'Permutation']}
+  rows={importance.rows}
+  max={100}
+  suffix=" %"
+  caption={`Simulation : forêt de 100 arbres, précision de test de ${fmt(importance.base)} %. Chaque mesure est exprimée en part du total (somme égale à 100 %).`}
+/>
+
+Deux enseignements. D'abord, l'importance par impureté **donne du crédit à des variables de bruit** (elles servent à ajuster le bruit des données d'apprentissage). Ensuite, la variable x3, copie de x1, voit son importance **diluée** : quand deux variables sont corrélées, la forêt se partage entre elles, et la permutation de l'une est compensée par l'autre. L'importance ne dit donc pas « cette variable est sans intérêt », mais « le modèle n'en a pas besoin, vu les autres ».
+
+À retenir : privilégiez l'**importance par permutation sur des données de test**, et ne l'interprétez jamais comme une causalité.
+
+## Et le boosting ?
+
+La forêt construit ses arbres **en parallèle et indépendamment**. Le **gradient boosting** (XGBoost, LightGBM, CatBoost, `HistGradientBoosting` de scikit-learn) les construit **l'un après l'autre**, chaque nouvel arbre (petit) corrigeant les erreurs des précédents.
+
+| | Arbre seul | Forêt aléatoire | Gradient boosting |
+| --- | --- | --- | --- |
+| **Principe** | Une série de questions | Moyenne d'arbres profonds indépendants | Somme d'arbres peu profonds, corrigeant les erreurs |
+| **Interprétabilité** | Excellente | Moyenne | Faible à moyenne |
+| **Sur-apprentissage** | Fort si non limité | Faible | Possible : il faut régler le nombre d'arbres et le taux d'apprentissage |
+| **Réglages** | Profondeur, effectif des feuilles | Peu sensible, un bon défaut existe | Nombreux, ils comptent |
+| **Performance sur données tabulaires** | Correcte | Très bonne | Souvent la meilleure |
+
+Sur des données tabulaires (tables de variables numériques et catégorielles), le boosting est souvent le point de départ des compétitions et des projets industriels. La forêt reste une excellente première base : robuste, rapide à lancer, difficile à mal régler.
+
+## En pratique avec scikit-learn
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, stratify=y, random_state=0
+)
+
+# 1) Un arbre dont on règle la complexité par validation croisée
+arbre = GridSearchCV(
+    DecisionTreeClassifier(random_state=0),
+    {"max_depth": [2, 3, 4, 6, 8], "min_samples_leaf": [1, 5, 20]},
+    cv=5, scoring="roc_auc",
+).fit(X_train, y_train)
+print("Meilleurs réglages :", arbre.best_params_)
+
+# 2) Une forêt : les valeurs par défaut sont déjà bonnes
+foret = RandomForestClassifier(
+    n_estimators=300,       # davantage d'arbres ne nuit pas
+    min_samples_leaf=3,     # un peu de régularisation
+    max_features="sqrt",    # sous-ensemble de variables à chaque nœud
+    n_jobs=-1, random_state=0,
+).fit(X_train, y_train)
+print("Test :", foret.score(X_test, y_test))
+
+# 3) Importance fiable : par permutation, sur le jeu de test
+perm = permutation_importance(foret, X_test, y_test, n_repeats=10, random_state=0, n_jobs=-1)
+for nom, m, s in sorted(zip(X.columns, perm.importances_mean, perm.importances_std),
+                        key=lambda t: -t[1]):
+    print(f"{nom:20s} {m:.3f} ± {s:.3f}")
+```
+
+Deux détails comptent : `stratify=y` conserve la proportion des classes (utile si elles sont déséquilibrées), et l'importance est calculée sur `X_test`, pas sur les données d'entraînement.
+
+## Forces, limites et pièges
+
+| Atout | Limite |
+| --- | --- |
+| Aucune normalisation des variables nécessaire | **Pas d'extrapolation** : hors de la plage des données d'apprentissage, la prédiction reste constante |
+| Gère variables numériques et catégorielles (encodées), relations non linéaires, interactions | Un arbre seul est **instable** : un léger changement des données peut changer toute sa forme |
+| Résistant aux valeurs extrêmes | Les frontières obliques sont approchées en escalier |
+| Valeurs manquantes gérées nativement par certaines implémentations | Une forêt est moins lisible qu'un arbre unique |
+
+Quelques pièges fréquents :
+
+- **Variables catégorielles à très forte cardinalité** (identifiants, codes postaux) : l'arbre peut isoler chaque observation et sur-apprendre. Regroupez ou ne les utilisez pas telles quelles.
+- **Fuite de données** : une variable qui contient la réponse (ou un statut postérieur à l'événement) donne des performances miraculeuses en test et un modèle inutile en production.
+- **Classes déséquilibrées** : réglez `class_weight`, choisissez le seuil de décision et évaluez avec la précision-rappel, comme expliqué dans l'article sur l'[évaluation d'un classifieur](/articles/evaluer-un-classifieur-au-dela-de-laccuracy/).
+- **Interprétation causale** : une variable importante n'est pas une cause. Elle est utile pour prédire, rien de plus.
+
+## À retenir
+
+1. Un arbre pose des **questions successives** choisies pour maximiser le gain de pureté (Gini ou entropie) ; il est lisible, mais ses frontières sont en escalier.
+2. Sans limite, il **sur-apprend** : surveillez l'écart apprentissage-test et réglez `max_depth`, `min_samples_leaf` ou l'élagage par validation croisée.
+3. Une **forêt aléatoire** moyenne des arbres rendus différents par le bagging et le tirage de variables : plus stable, peu sensible aux réglages, et elle ne sur-apprend pas en ajoutant des arbres.
+4. Préférez l'**importance par permutation** sur des données de test à l'importance par impureté, et ne la lisez pas comme une causalité.
+5. Sur données tabulaires, le **gradient boosting** est souvent le plus performant, au prix de réglages plus nombreux.

@@ -1,0 +1,85 @@
+---
+/** Carte de décision d'un classifieur 2D : fond coloré par classe prédite (opacité = confiance) et points d'apprentissage. */
+import ChartFrame from './ChartFrame.astro';
+
+interface Props {
+  title: string;
+  alt: string;
+  /** Probabilité de la classe 1 sur une grille N x N (ligne 0 = haut du graphique). */
+  grid: number[][];
+  points: { x: number[]; y: 0 | 1 }[];
+  bounds: { x0: number; x1: number; y0: number; y1: number };
+  caption?: string;
+  summary?: [string, string][];
+}
+const { title, alt, grid, points, bounds, caption, summary } = Astro.props;
+
+const W = 480;
+const H = 400;
+const l = 14;
+const r = 14;
+const t = 36;
+const b = 44;
+const N = grid.length;
+const cw = (W - l - r) / N;
+const ch = (H - t - b) / N;
+// Cellules voisines de même couleur et de même opacité (quantifiée) fusionnées en un seul rectangle
+const level = (p: number) => Math.round(Math.abs(2 * p - 1) * 6) / 6;
+const runs: { cls: string; x: number; y: number; w: number; h: number; o: number }[] = [];
+grid.forEach((row, j) => {
+  let i = 0;
+  while (i < N) {
+    const cls = row[i]! >= 0.5 ? 'ch-c2' : 'ch-c1';
+    const lv = level(row[i]!);
+    let k = i + 1;
+    while (k < N && (row[k]! >= 0.5 ? 'ch-c2' : 'ch-c1') === cls && level(row[k]!) === lv) k++;
+    runs.push({ cls, x: l + i * cw, y: t + j * ch, w: (k - i) * cw, h: ch, o: 0.1 + 0.3 * lv });
+    i = k;
+  }
+});
+const px = (v: number) => l + ((v - bounds.x0) / (bounds.x1 - bounds.x0)) * (W - l - r);
+const py = (v: number) => t + (1 - (v - bounds.y0) / (bounds.y1 - bounds.y0)) * (H - t - b);
+---
+
+<ChartFrame
+  title={title}
+  caption={caption}
+  head={summary ? ['Indicateur', 'Valeur'] : undefined}
+  rows={summary}
+>
+  <svg class="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${alt}`}>
+    <rect class="ch-c1" x={l} y="10" width="14" height="14" rx="3" />
+    <text class="ch-text" x={l + 20} y="22">
+      Classe A
+    </text>
+    <rect class="ch-c2" x={l + 110} y="10" width="14" height="14" rx="3" />
+    <text class="ch-text" x={l + 130} y="22">
+      Classe B
+    </text>
+    {runs.map((q) => (
+      <rect
+        class={q.cls}
+        x={q.x}
+        y={q.y}
+        width={q.w}
+        height={q.h}
+        shape-rendering="crispEdges"
+        fill-opacity={q.o}
+      />
+    ))}
+    <rect x={l} y={t} width={W - l - r} height={H - t - b} fill="none" class="ch-axis" />
+    {points.map((d) => (
+      <circle
+        class={d.y ? 'ch-c2' : 'ch-c1'}
+        cx={px(d.x[0]!)}
+        cy={py(d.x[1]!)}
+        r="3.6"
+        stroke="var(--bg-elevated)"
+        stroke-width="1.2"
+      />
+    ))}
+    <text class="ch-text" x={(l + W - r) / 2} y={H - 14} text-anchor="middle">
+      Variable x1 (horizontal) et x2 (vertical)
+    </text>
+  </svg>
+</ChartFrame>

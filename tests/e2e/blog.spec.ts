@@ -86,7 +86,7 @@ test.describe('Navigation', () => {
 
 test.describe('Article', () => {
   test('ouverture depuis la liste, TOC, code copiable, tableau défilable', async ({ page }) => {
-    await page.goto('/articles/');
+    await page.goto('/thematiques/devops/');
     await page
       .getByRole('link', { name: 'Pipeline CI/CD minimal avec GitHub Actions' })
       .first()
@@ -147,12 +147,12 @@ test.describe('Article', () => {
   test('navigation de série entre les articles du parcours ML', async ({ page }) => {
     await page.goto('/articles/reduction-de-dimension-acp-tsne-umap/');
     const nav = page.getByRole('navigation', { name: /Série : Parcours machine learning/ });
-    await expect(nav).toContainText('partie 1 sur 2');
+    await expect(nav).toContainText('partie 1 sur 3');
     await nav.getByRole('link', { name: /Évaluer un classifieur/ }).click();
     await expect(page).toHaveURL(/evaluer-un-classifieur/);
     await expect(
       page.getByRole('navigation', { name: /Série : Parcours machine learning/ }),
-    ).toContainText('partie 2 sur 2');
+    ).toContainText('partie 2 sur 3');
   });
 
   test('articles liés et navigation précédent/suivant', async ({ page }) => {
@@ -227,6 +227,7 @@ test.describe('Thème', () => {
         '/articles/reduction-de-dimension-acp-tsne-umap/',
         '/articles/mlops-du-notebook-a-la-production/',
         '/articles/evaluer-un-classifieur-au-dela-de-laccuracy/',
+        '/articles/arbres-de-decision-et-forets-aleatoires/',
       ]) {
         await page.goto(path);
         const res = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
