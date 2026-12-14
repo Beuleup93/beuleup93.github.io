@@ -131,6 +131,7 @@ test.describe('Article', () => {
 
   test('diagramme Mermaid rendu à la demande', async ({ page }) => {
     await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await page.locator('.mermaid-block').first().scrollIntoViewIfNeeded();
     await expect(page.locator('.mermaid-block svg').first()).toBeVisible({ timeout: 15_000 });
     await noHorizontalOverflow(page);
   });

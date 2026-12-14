@@ -1,4 +1,7 @@
-/** Rendu Mermaid à la demande : la bibliothèque n'est chargée que si la page contient un diagramme. */
+/**
+ * Rendu Mermaid à la demande : la bibliothèque n'est chargée que si la page contient un diagramme,
+ * et seulement quand un diagramme approche de l'écran (le chargement initial reste léger).
+ */
 const blocks = [...document.querySelectorAll<HTMLElement>('pre > code.language-mermaid')];
 
 if (blocks.length) {
@@ -10,14 +13,14 @@ if (blocks.length) {
     host.setAttribute('role', 'img');
     host.tabIndex = 0; // défilement horizontal possible au clavier
     host.setAttribute('aria-label', 'Diagramme (voir la description dans le texte)');
+    host.style.minHeight = '8rem'; // réserve la place : évite un saut de mise en page au rendu
     sources.set(host, pre.textContent ?? '');
     pre.closest('pre')?.replaceWith(host);
     hosts.push(host);
   }
 
-  const { default: mermaid } = await import('mermaid');
-  await document.fonts?.ready; // mesures faites avec les polices réellement chargées
   let n = 0;
+  let mermaid: (typeof import('mermaid'))['default'];
 
   /**
    * Recadre le SVG sur son contenu réel. Le `viewBox` calculé par Mermaid dépend de la mesure
@@ -92,7 +95,31 @@ if (blocks.length) {
       }
     }
   };
-  await render();
-  document.addEventListener('themechange', render);
+  let started = false;
+  const start = async () => {
+    if (started) return;
+    started = true;
+    ({ default: mermaid } = await import('mermaid'));
+    await document.fonts?.ready; // mesures faites avec les polices réellement chargées
+    await render();
+    for (const host of hosts) host.style.minHeight = '';
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          void start();
+        }
+      },
+      { rootMargin: '800px 0px' },
+    );
+    hosts.forEach((h) => io.observe(h));
+  } else {
+    await start();
+  }
+  document.addEventListener('themechange', () => {
+    if (started) void render();
+  });
 }
 export {};
