@@ -126,6 +126,24 @@ test.describe('Article', () => {
     await noHorizontalOverflow(page);
   });
 
+  test('partage, encadré auteur et barre de progression', async ({ page }) => {
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.getByRole('link', { name: /^LinkedIn/ }).first()).toHaveAttribute(
+      'href',
+      /linkedin\.com\/sharing/,
+    );
+    await expect(page.getByRole('button', { name: 'Copier le lien' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'À propos de l’auteur' })).toBeVisible();
+    await page.mouse.wheel(0, 3000);
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-reading-progress]')
+          .evaluate((el) => (el as HTMLElement).style.transform),
+      )
+      .not.toBe('scaleX(0)');
+  });
+
   test('articles liés et navigation précédent/suivant', async ({ page }) => {
     await page.goto('/articles/quest-ce-quun-agent-ia/');
     await expect(page.getByRole('navigation', { name: 'Navigation entre articles' })).toBeVisible();

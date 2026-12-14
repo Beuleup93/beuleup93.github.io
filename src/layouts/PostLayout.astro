@@ -6,9 +6,12 @@ import { formatDate, isoDate, readingTime } from '../utils/format';
 import { absoluteUrl, href, tagSlug } from '../utils/url';
 import type { Post } from '../utils/posts';
 import CategoryBadge from '../components/CategoryBadge.astro';
+import AuthorBox from '../components/AuthorBox.astro';
 import Comments from '../components/Comments.astro';
 import Engagement from '../components/Engagement.astro';
+import ReadingProgress from '../components/ReadingProgress.astro';
 import RelatedPosts from '../components/RelatedPosts.astro';
+import ShareLinks from '../components/ShareLinks.astro';
 import Toc from '../components/Toc.astro';
 import BaseLayout from './BaseLayout.astro';
 
@@ -76,6 +79,7 @@ const jsonLd = [
   tags={data.tags}
   jsonLd={jsonLd}
 >
+  <ReadingProgress />
   <div class="container-page pt-8 sm:pt-12">
     <nav aria-label="Fil d’Ariane" class="text-muted mb-6 text-sm">
       <ol class="flex flex-wrap items-center gap-x-2">
@@ -146,6 +150,9 @@ const jsonLd = [
         <div class="prose prose-lg">
           <slot />
         </div>
+
+        <ShareLinks title={data.title} {path} />
+        <AuthorBox />
 
         {data.tags.length > 0 && (
           <footer class="border-line mt-12 max-w-[70ch] border-t pt-4">

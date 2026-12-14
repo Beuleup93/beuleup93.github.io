@@ -26,7 +26,7 @@ export const experiences: Experience[] = [
       'Contrôle qualité automatisé : qualité des données, contrôles structurels, reproduction de références, lignage source → cible, traçabilité et reproductibilité (versionnage, empreintes SHA-256).',
       'Extraction automatisée de documents : DCP (tableaux Word) et protocole (PDF/Word, avec lecture par vision des matrices de calendrier d’activités et des figures) pour dériver les spécifications de variables.',
       'Portage R → Python d’un modèle PK/PD (deux compartiments + compartiment d’effet + Emax), validé par comparaison croisée, pour générer des jeux « factices » structurellement fidèles : les modeleurs démarrent avant l’arrivée des vraies données.',
-      'Évaluation de PumasAId (assistant de pharmacométrie piloté par Claude Code via le Model Context Protocol, écosystème Julia/Pumas), à la demande de la mission : analyse comparative (forces et limites), conception et intégration de workflows sur mesure, recommandations.',
+      'Évaluation de PumasAId (assistant de pharmacométrie piloté par un agent IA via le Model Context Protocol, écosystème Julia/Pumas), à la demande de la mission : analyse comparative (forces et limites), conception et intégration de workflows sur mesure, recommandations.',
       'Mise en place de Git/GitHub au démarrage de chaque étude et accompagnement de l’équipe.',
       'Collaboration avec pharmacométriciens, modeleurs et biostatisticiens, dans le respect des exigences GxP (revue humaine, validation, documentation).',
     ],

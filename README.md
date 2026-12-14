@@ -1,6 +1,6 @@
 # ZaleExplains
 
-Blog technique personnel en français (data, IA, agents IA, DevOps, technologie), construit avec
+Blog technique personnel en français (data, machine learning, MLOps, IA et agents IA, cloud, DevOps), construit avec
 **Astro 7**, **TypeScript strict**, **Tailwind CSS 4**, **MDX**, **Shiki** et **Pagefind**.
 Site 100 % statique : pas de base de données, pas de backend, aucun suivi tiers.
 
@@ -74,12 +74,16 @@ Votre contenu en Markdown ou MDX…
 Bon à savoir :
 
 - **Brouillons** : `draft: true` → visible avec `npm run dev`, absent de la production (pages, RSS,
-  sitemap, recherche). Les 3 articles d'exemple sont des brouillons : remplacez-les ou passez-les à `false`.
+  sitemap, recherche).
 - **Erreur de thématique** : un `category` inconnu fait échouer le build avec la liste des slugs valides.
 - **Diagramme Mermaid** : bloc de code ` ```mermaid `. Il est rendu côté navigateur, à la demande
   (la bibliothèque n'est chargée que sur les pages qui en contiennent) ; décrivez-le aussi dans le texte
   pour l'accessibilité.
 - **Code** : coloration Shiki (thèmes clair/sombre) et bouton « Copier » automatiques.
+- **Graphiques** : composants SVG dans `src/components/charts/` (barres, colonnes, courbes, nuage de
+  points, histogramme, ACP, dérive…), générés à la construction, sans JavaScript client, adaptés aux
+  deux thèmes et accompagnés d'un tableau « Voir les données ». Les données calculées (ACP, t-SNE, PSI…)
+  vivent dans `src/data/`.
 - **Tableaux** : défilent horizontalement dans leur conteneur, jamais dans la page.
 - **Temps de lecture, table des matières, articles liés, précédent/suivant** : automatiques.
 
@@ -150,8 +154,8 @@ disposent aussi des réactions (👍, ❤️, 🚀…) sur l'article.
 Mise en place (une fois) :
 
 1. Dépôt **public** sur GitHub, puis **Settings → General → Features → Discussions** (cocher).
-2. Dans l'onglet **Discussions**, créer une catégorie « Commentaires » de type **Announcement**
-   (seuls vous et Giscus peuvent créer des fils, les lecteurs peuvent y répondre).
+2. Dans l'onglet **Discussions**, utiliser (ou créer) une catégorie de type **Announcement**, par
+   exemple « Announcements » : seuls vous et Giscus peuvent créer des fils, les lecteurs peuvent y répondre.
 3. Installer l'application [giscus](https://github.com/apps/giscus) sur le dépôt.
 4. Sur <https://giscus.app/fr>, saisir `utilisateur/depot` et choisir la catégorie : la page affiche
    `data-repo-id` et `data-category-id`.
@@ -159,9 +163,9 @@ Mise en place (une fois) :
 
 ```ts
 export const comments = {
-  repo: 'Beuleup93/mon-depot',
+  repo: 'utilisateur/depot',
   repoId: 'R_kg…',
-  category: 'Commentaires',
+  category: 'Announcements',
   categoryId: 'DIC_kw…',
   reactions: true,
 } as const;

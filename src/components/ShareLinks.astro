@@ -1,0 +1,42 @@
+---
+import { absoluteUrl } from '../utils/url';
+
+interface Props {
+  title: string;
+  path: string;
+}
+const { title, path } = Astro.props;
+const url = absoluteUrl(path);
+const linkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+---
+
+<div
+  class="mt-10 flex max-w-[70ch] flex-wrap items-center gap-3"
+  data-pagefind-ignore
+  data-share
+  data-url={url}
+>
+  <span class="text-muted text-sm font-semibold">Partager cet article</span>
+  <a class="btn" href={linkedin} target="_blank" rel="noopener noreferrer">
+    LinkedIn<span class="sr-only"> (s’ouvre dans un nouvel onglet) : {title}</span>
+  </a>
+  <button type="button" class="btn" data-copy-link>
+    Copier le lien
+  </button>
+  <span class="text-muted text-sm" role="status" aria-live="polite" data-copy-status></span>
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-share]');
+  const btn = box?.querySelector<HTMLButtonElement>('[data-copy-link]');
+  const status = box?.querySelector<HTMLElement>('[data-copy-status]');
+  btn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(box?.dataset.url ?? location.href);
+      if (status) status.textContent = 'Lien copié.';
+    } catch {
+      if (status) status.textContent = 'Copie impossible : utilisez la barre d’adresse.';
+    }
+    setTimeout(() => status && (status.textContent = ''), 3000);
+  });
+</script>
