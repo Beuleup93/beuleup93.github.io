@@ -30,7 +30,7 @@ const path = `/articles/${post.id}/`;
 const allPosts = await getPosts();
 const minutes = readingTime(post.body ?? '');
 // Image de partage : toujours la carte générée (titre + thématique), même si l'article a une couverture.
-const ogImage = `/og/${post.id}.png`;
+const ogImage = `/og/${post.id}.jpg`;
 const jsonLd = [
   {
     '@type': 'BlogPosting',

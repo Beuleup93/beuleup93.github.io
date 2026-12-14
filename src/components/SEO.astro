@@ -46,7 +46,7 @@ const og = image ? new URL(image, site.url).toString() : absoluteUrl(site.defaul
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={og} />
-<meta property="og:image:type" content="image/png" />
+<meta property="og:image:type" content={og.endsWith('.jpg') ? 'image/jpeg' : 'image/png'} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={title} />

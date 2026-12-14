@@ -65,6 +65,10 @@ export const GET: APIRoute = async ({ props }) => {
     .join('\n  ')}
   <text x="80" y="580" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="24" fill="${accent}" letter-spacing="1">LYON · SALIOU NDAO · ${esc(site.url.replace('https://', '').toUpperCase())}</text>
 </svg>`;
-  const png = await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
-  return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
+  // JPEG opaque (sans canal alpha), accepté partout, dont LinkedIn ; 4:4:4 garde le texte net
+  const jpg = await sharp(Buffer.from(svg))
+    .flatten({ background: '#07090d' })
+    .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true })
+    .toBuffer();
+  return new Response(new Uint8Array(jpg), { headers: { 'Content-Type': 'image/jpeg' } });
 };
