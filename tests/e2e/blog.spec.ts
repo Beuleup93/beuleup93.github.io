@@ -84,6 +84,15 @@ test.describe('Navigation', () => {
   });
 });
 
+test('page Projets : projets publics avec liens vers GitHub', async ({ page }) => {
+  await page.goto('/projets/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Ce que j’ai construit');
+  const links = page.getByRole('link', { name: /Voir le code sur GitHub/ });
+  expect(await links.count()).toBeGreaterThanOrEqual(10);
+  await expect(links.first()).toHaveAttribute('href', /^https:\/\/github\.com\/Beuleup93\//);
+  await expect(links.first()).toHaveAttribute('rel', /noopener/);
+});
+
 test.describe('Article', () => {
   test('ouverture depuis la liste, TOC, code copiable, tableau défilable', async ({ page }) => {
     await page.goto('/thematiques/devops/');
@@ -217,6 +226,7 @@ test.describe('Thème', () => {
         '/',
         '/thematiques/',
         '/a-propos/',
+        '/projets/',
         '/articles/choisir-le-bon-graphique/',
         '/articles/quest-ce-quun-agent-ia/',
         '/articles/pipeline-cicd-minimal-github-actions/',

@@ -9,6 +9,7 @@ const paths = [
   '/tags/',
   '/recherche/',
   '/a-propos/',
+  '/projets/',
   '/articles/pipeline-cicd-minimal-github-actions/',
   '/articles/valider-la-qualite-des-donnees-avant-ingestion/',
   '/articles/quest-ce-quun-agent-ia/',
