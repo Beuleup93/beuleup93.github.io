@@ -27,6 +27,8 @@ const blog = defineCollection({
         draft: z.boolean().default(false),
         cover: image().optional(),
         coverAlt: z.string().optional(),
+        // Série d'articles : même `name` et ordre croissant avec `part`
+        series: z.object({ name: z.string().min(3), part: z.number().int().min(1) }).optional(),
       })
       .refine((d) => !d.cover || !!d.coverAlt, {
         path: ['coverAlt'],

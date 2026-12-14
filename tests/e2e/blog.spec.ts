@@ -144,6 +144,17 @@ test.describe('Article', () => {
       .not.toBe('scaleX(0)');
   });
 
+  test('navigation de série entre les articles du parcours ML', async ({ page }) => {
+    await page.goto('/articles/reduction-de-dimension-acp-tsne-umap/');
+    const nav = page.getByRole('navigation', { name: /Série : Parcours machine learning/ });
+    await expect(nav).toContainText('partie 1 sur 2');
+    await nav.getByRole('link', { name: /Évaluer un classifieur/ }).click();
+    await expect(page).toHaveURL(/evaluer-un-classifieur/);
+    await expect(
+      page.getByRole('navigation', { name: /Série : Parcours machine learning/ }),
+    ).toContainText('partie 2 sur 2');
+  });
+
   test('articles liés et navigation précédent/suivant', async ({ page }) => {
     await page.goto('/articles/quest-ce-quun-agent-ia/');
     await expect(page.getByRole('navigation', { name: 'Navigation entre articles' })).toBeVisible();

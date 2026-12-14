@@ -1,0 +1,39 @@
+---
+import type { Post } from '../utils/posts';
+import { href } from '../utils/url';
+
+interface Props {
+  post: Post;
+  all: Post[];
+}
+const { post, all } = Astro.props;
+const series = post.data.series;
+const parts = series
+  ? all
+      .filter((p) => p.data.series?.name === series.name)
+      .sort((a, b) => a.data.series!.part - b.data.series!.part)
+  : [];
+---
+
+{series && parts.length > 1 && (
+  <nav class="card mb-8 max-w-[70ch]" aria-label={`Série : ${series.name}`} data-pagefind-ignore>
+    <p class="text-muted text-sm font-semibold">
+      Série · {series.name} — partie {series.part} sur {parts.length}
+    </p>
+    <ol class="mt-2 space-y-1.5 text-[0.9375rem]">
+      {parts.map((p) => (
+        <li>
+          {p.id === post.id ? (
+            <span class="font-bold" aria-current="page">
+              {p.data.series!.part}. {p.data.title}
+            </span>
+          ) : (
+            <a href={href(`/articles/${p.id}/`)}>
+              {p.data.series!.part}. {p.data.title}
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
