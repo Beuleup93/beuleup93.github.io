@@ -13,7 +13,7 @@ export interface Project {
   url?: string;
   /** Présentation détaillée, dépliable (facultative) */
   details?: { title: string; text: string }[];
-  /** Captures d'écran (données de démonstration uniquement), 390 × 838 px */
+  /** Captures d'écran (données de démonstration uniquement), 390 × 622 px */
   images?: { src: string; alt: string }[];
 }
 
@@ -38,8 +38,8 @@ export const projectGroups: ProjectGroup[] = [
         url: 'https://foyer-fr.duckdns.org',
         images: [
           {
-            src: '/projets/foyer-accueil.webp',
-            alt: 'Écran d’accueil de Foyer : résumé du jour, budget du mois et tâches à faire, dont deux en retard.',
+            src: '/projets/foyer-plus.webp',
+            alt: 'Menu Plus de Foyer : accès au budget, aux objectifs d’épargne, à l’équilibre (qui doit quoi), aux factures, aux statistiques et au bilan du mois.',
           },
           {
             src: '/projets/foyer-budget.webp',
@@ -48,6 +48,10 @@ export const projectGroups: ProjectGroup[] = [
           {
             src: '/projets/foyer-courses.webp',
             alt: 'Liste de courses de Foyer rangée par rayon (frais, fruits et légumes, épicerie), avec un bouton pour noter la dépense au passage en caisse.',
+          },
+          {
+            src: '/projets/foyer-connexion.webp',
+            alt: 'Page de connexion de Foyer : champs email et mot de passe, lien « Mot de passe oublié » et lien pour créer un compte.',
           },
         ],
         details: [

@@ -53,12 +53,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   {p.images && (
                     <ul class="mt-4 flex gap-3 overflow-x-auto pb-2">
                       {p.images.map((im) => (
-                        <li class="w-40 shrink-0 sm:w-48">
+                        <li class="w-36 shrink-0 sm:w-44">
                           <img
                             src={href(im.src)}
                             alt={im.alt}
                             width="390"
-                            height="838"
+                            height="622"
                             loading="lazy"
                             decoding="async"
                             class="border-line h-auto w-full rounded-2xl border"
