@@ -50,6 +50,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   <summary class="text-accent cursor-pointer font-semibold underline underline-offset-4">
                     Voir le détail : ce que Foyer permet de faire
                   </summary>
+                  {p.images && (
+                    <ul class="mt-4 flex gap-3 overflow-x-auto pb-2">
+                      {p.images.map((im) => (
+                        <li class="w-40 shrink-0 sm:w-48">
+                          <img
+                            src={href(im.src)}
+                            alt={im.alt}
+                            width="390"
+                            height="838"
+                            loading="lazy"
+                            decoding="async"
+                            class="border-line h-auto w-full rounded-2xl border"
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <dl class="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
                     {p.details.map((d) => (
                       <div>

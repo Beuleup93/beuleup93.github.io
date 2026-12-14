@@ -13,6 +13,8 @@ export interface Project {
   url?: string;
   /** Présentation détaillée, dépliable (facultative) */
   details?: { title: string; text: string }[];
+  /** Captures d'écran (données de démonstration uniquement), 390 × 838 px */
+  images?: { src: string; alt: string }[];
 }
 
 export interface ProjectGroup {
@@ -34,6 +36,20 @@ export const projectGroups: ProjectGroup[] = [
           'Une seule application pour suivre ses dépenses et son budget, mettre de l’argent de côté, ne plus oublier une facture, un rendez-vous ou une tâche, et tenir la liste de courses. À utiliser seul(e) ou en partageant un foyer avec son conjoint ou sa famille. Elle s’ouvre dans le navigateur, s’installe sur le téléphone et fonctionne en quatre langues. Hébergée en Allemagne, actuellement en phase de test.',
         tags: ['PWA', 'Hors connexion', 'Notifications push', 'Multilingue', 'Confidentialité'],
         url: 'https://foyer-fr.duckdns.org',
+        images: [
+          {
+            src: '/projets/foyer-accueil.webp',
+            alt: 'Écran d’accueil de Foyer : résumé du jour, budget du mois et tâches à faire, dont deux en retard.',
+          },
+          {
+            src: '/projets/foyer-budget.webp',
+            alt: 'Écran Budget de Foyer : jauge circulaire indiquant ce qu’il reste à dépenser ce mois-ci, avec le montant dépensé, le montant par jour et la projection de fin de mois.',
+          },
+          {
+            src: '/projets/foyer-courses.webp',
+            alt: 'Liste de courses de Foyer rangée par rayon (frais, fruits et légumes, épicerie), avec un bouton pour noter la dépense au passage en caisse.',
+          },
+        ],
         details: [
           {
             title: 'Seul(e) ou à plusieurs',
