@@ -796,6 +796,10 @@ kbd {
   width: fit-content;
   padding: 0.15rem 0;
 }
+.chart-data-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
 .chart-data table {
   width: 100%;
   margin-top: 0.4rem;

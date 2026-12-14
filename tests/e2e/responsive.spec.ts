@@ -30,6 +30,10 @@ test.describe('Pas de défilement horizontal de la page', () => {
       await page.setViewportSize({ width: w, height: 900 });
       for (const p of paths) {
         await page.goto(p);
+        // Les blocs dépliables (ex. détail de Foyer) comptent aussi, une fois ouverts
+        await page.evaluate(() =>
+          document.querySelectorAll('details').forEach((d) => (d.open = true)),
+        );
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );

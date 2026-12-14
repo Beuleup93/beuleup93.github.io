@@ -16,20 +16,22 @@ const { title, caption, head, rows } = Astro.props;
   {head && rows && (
     <details class="chart-data">
       <summary>Voir les données</summary>
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th scope="col">{h}</th>
+      <div class="chart-data-scroll" tabindex="0" role="region" aria-label="Données du graphique">
+        <table>
+          <thead>
+            <tr>
+              {head.map((h) => (
+                <th scope="col">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>{r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr>{r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
-          ))}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </details>
   )}
 </figure>
