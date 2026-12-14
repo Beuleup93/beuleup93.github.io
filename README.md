@@ -204,3 +204,10 @@ requêtes. Les écritures sont limitées à l'origine du blog et validées côt�
 - Lighthouse mobile mesuré à 100 / 100 / 100 / 100 (accueil, article, recherche).
 - Tests Playwright : parcours clés à 375, 768 et 1280 px, audit axe (WCAG 2.2 AA, clair et sombre)
   et absence de défilement horizontal de 320 à 2560 px.
+
+## Licence
+
+Tous droits réservés (voir [`LICENSE`](LICENSE)) : le dépôt est public pour permettre la publication du
+site et la lecture du code, mais les textes, graphiques et le code ne peuvent pas être réutilisés sans
+l'accord de l'auteur. Pour ouvrir le code, remplacez `LICENSE` par une licence libre (par exemple MIT)
+et adaptez la mention du pied de page.
