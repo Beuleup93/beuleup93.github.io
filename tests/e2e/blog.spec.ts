@@ -386,3 +386,43 @@ test('notes et vues : affichage et envoi de la note (API simulée)', async ({ pa
   await expect(page.locator('[data-rating-summary]')).toContainText('votre note : 4');
   expect(rated).toMatchObject({ value: 4 });
 });
+
+test.describe('vues : une par jour, jamais pour le propriétaire', () => {
+  const API = 'https://zaleexplains-stats.zaleexplains.workers.dev/**';
+  const mock = async (page: Page, calls: string[]) => {
+    // Un vrai navigateur n'est pas « webdriver » : on neutralise le drapeau d'automatisation pour tester la règle.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'webdriver', { get: () => false }),
+    );
+    await page.route(API, (route) => {
+      const r = route.request();
+      const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+      if (r.method() === 'OPTIONS')
+        return route.fulfill({
+          status: 204,
+          headers: { ...headers, 'access-control-allow-headers': 'content-type' },
+        });
+      calls.push(`${r.method()} ${new URL(r.url()).pathname}`);
+      return route.fulfill({ headers, body: JSON.stringify({ views: 3, count: 0, average: 0 }) });
+    });
+  };
+
+  test('une seule vue comptée par jour et par navigateur', async ({ page }) => {
+    const calls: string[] = [];
+    await mock(page, calls);
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    await expect(page.locator('[data-views]')).toHaveText('3 vues');
+    await page.reload();
+    await expect(page.locator('[data-views]')).toHaveText('3 vues');
+    expect(calls.filter((c) => c === 'POST /view')).toHaveLength(1);
+  });
+
+  test('le propriétaire (?proprietaire=1) ne compte jamais de vue', async ({ page }) => {
+    const calls: string[] = [];
+    await mock(page, calls);
+    await page.goto('/articles/quest-ce-quun-agent-ia/?proprietaire=1');
+    await expect(page.locator('[data-views]')).toHaveText('3 vues');
+    await page.goto('/articles/quest-ce-quun-agent-ia/');
+    expect(calls.filter((c) => c === 'POST /view')).toHaveLength(0);
+  });
+});

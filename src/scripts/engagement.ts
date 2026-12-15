@@ -1,7 +1,10 @@
 /**
  * Vues et notes en étoiles, via le Worker du dossier `worker/`.
  * Aucune donnée personnelle envoyée : seulement le slug de l'article et la note.
- * La note choisie est mémorisée dans le navigateur (localStorage), la vue une fois par session.
+ * La note choisie est mémorisée dans le navigateur (localStorage).
+ * Une vue est comptée au plus une fois par jour et par navigateur, et jamais pour les robots
+ * ni pour le propriétaire du blog (visiter une page avec `?proprietaire=1` l'active dans ce navigateur,
+ * `?proprietaire=0` le désactive ; rien n'est envoyé au serveur).
  */
 interface Stats {
   views: number;
@@ -63,24 +66,45 @@ if (root) {
 
   paintStars(readRating());
 
+  const today = new Date().toISOString().slice(0, 10);
+  const OWNER_KEY = 'zale-proprietaire';
+
+  const isOwner = (): boolean => {
+    try {
+      const flag = new URLSearchParams(location.search).get('proprietaire');
+      if (flag === '1') localStorage.setItem(OWNER_KEY, '1');
+      if (flag === '0') localStorage.removeItem(OWNER_KEY);
+      return localStorage.getItem(OWNER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const isBot = (): boolean =>
+    navigator.webdriver === true ||
+    /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
+
   const alreadyViewed = (() => {
     try {
-      return sessionStorage.getItem(viewKey) === '1';
+      return localStorage.getItem(viewKey) === today;
     } catch {
       return false;
     }
   })();
 
-  const first = alreadyViewed
-    ? call(`/stats?slug=${encodeURIComponent(slug)}`)
-    : call('/view', { slug }).then((s) => {
+  const owner = isOwner(); // toujours évalué : lit aussi le paramètre ?proprietaire
+  const countView = !alreadyViewed && !owner && !isBot();
+
+  const first = countView
+    ? call('/view', { slug }).then((s) => {
         try {
-          sessionStorage.setItem(viewKey, '1');
+          localStorage.setItem(viewKey, today);
         } catch {
           /* stockage indisponible : la vue sera recomptée, sans gravité */
         }
         return s;
-      });
+      })
+    : call(`/stats?slug=${encodeURIComponent(slug)}`);
   first.then(render).catch(fail);
 
   inputs.forEach((input) =>
