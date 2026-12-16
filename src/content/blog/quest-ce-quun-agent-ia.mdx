@@ -155,6 +155,14 @@ Plutôt qu'un squelette à brancher soi-même, voici un agent complet et exécut
 
 > **Code complet, testé et commenté :** [dépôt BlogCode, dossier de cet article](https://github.com/Beuleup93/zaleexplains-code/tree/main/agents-ia/quest-ce-quun-agent-ia). Il s'exécute sans clé ni réseau grâce à un modèle scripté, se déroule pas à pas dans un notebook commenté en français, et se branche sur un vrai modèle (Groq ou Mistral) via un fichier `.env`.
 
+En 70 secondes, voici comment l'agent est construit : la boucle, les trois outils, les garde-fous et la lecture seule.
+
+<figure class="not-prose mx-auto my-8 max-w-sm">
+  <video controls playsinline preload="metadata" aria-label="Vidéo sans son, sous-titrée : la boucle de l'agent, ses trois outils, ses quatre garde-fous et la lecture seule en deux couches." class="w-full rounded-xl border border-[var(--border)]">
+    <source src={`${import.meta.env.BASE_URL}videos/agent-explication-technique.mp4`} type="video/mp4" />
+  </video>
+</figure>
+
 ### La boucle
 
 ```python
@@ -253,6 +261,13 @@ Les trois choix qui comptent le plus : le **budget d'étapes** (sans lui, une bo
 
 Le dépôt contient aussi une petite application de chat (`streamlit run streamlit_app.py`). On y pose une question en langage naturel, on voit l'agent travailler **étape par étape**, puis la réponse, un graphique et le tableau des résultats. Un menu permet de choisir entre le modèle scripté (aucune clé) et un vrai modèle (Groq ou Mistral).
 
+Démonstration avec un vrai modèle (Groq) : une question sur le chiffre d'affaires par catégorie, puis une demande de suppression qui est refusée.
+
+<figure class="not-prose mx-auto my-8 max-w-sm">
+  <video controls playsinline preload="metadata" aria-label="Vidéo sans son, sous-titrée : l'agent répond avec un graphique et un tableau, puis refuse de supprimer une table." class="w-full rounded-xl border border-[var(--border)]">
+    <source src={`${import.meta.env.BASE_URL}videos/agent-demo.mp4`} type="video/mp4" />
+  </video>
+</figure>
 ![Écran d'accueil de l'application : des questions à essayer, un choix de modèle à gauche et un champ de saisie en bas.](../../assets/blog/agent-ui-accueil.webp)
 
 Une question sur les ventes : l'agent liste les tables, lit les colonnes, écrit la requête SQL (visible en dépliant l'étape), puis répond avec un graphique et le tableau.
