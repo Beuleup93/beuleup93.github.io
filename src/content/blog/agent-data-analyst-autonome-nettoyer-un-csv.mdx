@@ -182,40 +182,59 @@ Et si tout échoue, le rapport présente la meilleure version, pas la dernière.
 
 ## Ce que les modèles ont donné
 
-Deux modèles ont été essayés : `gpt-oss-120b` chez Groq (offre gratuite) et `gpt-6-luna` chez OpenAI, le moins cher de la gamme GPT-6 (environ 0,10 $ le million de jetons en entrée et 0,50 $ en sortie, tarifs relevés sur des sites tiers et à vérifier sur la page officielle).
-
-> **À lire avant les chiffres.** Il s'agit de **premiers essais isolés** : un run par modèle, et quelques runs dans l'interface. Ce n'est pas une statistique. Les réponses d'un modèle changent d'un run à l'autre, comme le montre le tableau précédent. Une mesure sérieuse demande une dizaine de runs par modèle, et je ne l'ai pas encore faite.
+Deux modèles ont été mesurés, **dix runs chacun**, sur le même fichier : `gpt-oss-120b` chez Groq (offre gratuite) et `gpt-6-luna` chez OpenAI, le moins cher de la gamme GPT-6 (environ 0,10 $ le million de jetons en entrée et 0,50 $ en sortie, tarifs relevés sur des sites tiers, à vérifier sur la page officielle). Chaque run repart de zéro : même fichier, mêmes règles, cinq essais maximum.
 
 | | Groq `gpt-oss-120b` | OpenAI `gpt-6-luna` |
 |---|---|---|
-| Essais nécessaires | 1 | 1 |
-| Règles cassées à la fin | 0 | 0 |
-| Erreurs réparées (score) | **98,4 %** | **83,8 %** |
-| Lignes perdues | 19 | 0 |
-| Cases saines modifiées | 0 | 0 |
-| Appels au modèle | 4 | 4 |
-| Jetons (entrée / sortie) | 7 277 / 5 177 | 6 103 / 6 652 |
-| Coût estimé | 0 $ | 0,0039 $ |
-| Durée | 48 s | 50 s |
+| Runs terminés à 0 règle cassée | **9 sur 10** | **10 sur 10** |
+| Essais nécessaires (moyenne) | 2,2 | 1,3 |
+| Erreurs réparées, moyenne (score) | 94,0 % | 95,7 % |
+| Erreurs réparées, pire run | 66,3 % | 83,8 % |
+| Runs à 98 % ou plus | 7 sur 10 | 7 sur 10 |
+| Runs sous 90 % | 2 | 3 |
+| Lignes perdues (total sur 10 runs) | 90 | 0 |
+| Cases saines modifiées (total) | 2 945 | 1 246 |
+| Durée d'un run | de 55 à 226 s | de 40 à 99 s |
+| Jetons (total sur 10 runs) | 193 917 | 140 500 |
+| Coût estimé (total sur 10 runs) | 0 $ | **0,04 $** |
 
-Trois enseignements, tous sur le **décalage entre le validateur et le score**.
+Le cahier des charges fixait deux objectifs : au moins 8 runs sur 10 à zéro règle cassée, et une récupération moyenne au-dessus de 90 %. Les deux modèles les atteignent. Mais regardez les lignes « pire run » et « runs sous 90 % » : c'est là que se cache le vrai sujet.
 
-**1. Zéro règle cassée ne veut pas dire fichier juste.** Les deux modèles terminent à 0 règle cassée, mais luna n'a remis à leur vraie valeur que 83,8 % des erreurs injectées, soit environ 1 640 cases sur 10 141 qui passent les règles sans être les bonnes. Je n'ai pas encore analysé quels défauts précis il a manqués : c'est la suite logique.
+### 1. Zéro règle cassée ne veut pas dire fichier juste
 
-**2. La règle des 95 % laisse passer une petite triche.** Groq a **supprimé 19 lignes** sur 5 000. Le validateur n'a rien dit : on est très en dessous des 5 % tolérés. L'objectif « aucune ligne saine supprimée sans justification » est donc **surveillé** (le score compte les lignes perdues) mais pas **interdit**.
+Quatre runs ont **passé toutes les règles** en laissant plus de 10 % des erreurs mal réparées : un chez Groq (82,8 %) et trois chez luna (83,8 %, 87,7 % et 87,8 %). Le validateur dit « tout est vert », et il a raison sur ce qu'il vérifie : les dates sont valides, au bon format, dans la bonne plage. Elles ne sont simplement **pas les bonnes**.
 
-**3. Un chiffre arrondi peut cacher un défaut.** Dans un run de l'interface, la récupération affichait « 100 % » alors que le tableau de détail montrait **0 % sur les durées aberrantes** : les 40 valeurs ×100 avaient été ramenées dans la plage autorisée, donc le validateur était content, mais pas aux bonnes valeurs. Le vrai taux était de 99,6 %, que l'arrondi à l'entier transformait en 100. L'interface affiche désormais une décimale. Je suppose que le modèle a remplacé ces valeurs par une médiane ou les a plafonnées, sans l'avoir vérifié dans son code.
+La cause dominante est la **date ambiguë**. Le fichier contient 1 733 dates au format `JJ/MM/AAAA`. Un `03/04/2025` est-il le 3 avril ou le 4 mars ? Mon prompt précise « jour/mois/année (usage français) », mais dans les runs en question, 1 236 à 1 639 dates restent fausses : le même ordre de grandeur que ces 1 733 dates. Je n'ai pas relu le code de chaque run pour confirmer l'erreur exacte, mais le schéma est clair : une date à l'envers reste une date.
+
+### 2. Les corrections « plausibles » passent, pas les justes
+
+Chez Groq, **74 prix négatifs sur 75** et **les 40 durées multipliées par 100** sont restés mal réparés dans la plupart des runs, ce qui explique la valeur typique de 98,9 % : 114 erreurs sur 10 141, à chaque fois les mêmes. Le validateur n'y voit rien : un prix devenu positif et une durée revenue sous 480 minutes respectent les règles. Un prix négatif est un signe inversé, il suffit de le remettre à l'endroit ; un modèle qui le remplace par une médiane obtient une valeur plausible, mais fausse. Là encore, je suppose cette cause sans l'avoir vérifiée dans le code de chaque run. Luna répare ces deux défauts dans la plupart des runs (il manque 15 à 40 durées dans trois runs, 72 prix dans un).
+
+### 3. Réparer ce qui n'était pas cassé
+
+Le score compte aussi les **cases saines modifiées**. Dans quatre runs, ce chiffre vaut exactement **623**, chez les deux modèles. J'ai ouvert un de ces fichiers : ce sont **623 dates déjà correctes** (au format `AAAA-MM-JJ`) dont le jour et le mois ont été échangés, par exemple `2024-10-08` devenu `2024-08-10`. Le symptôme est typique d'une lecture « jour d'abord » appliquée aussi aux dates déjà au bon format (je n'ai pas relu le code pour le confirmer). Dans mes exemples, le jour est toujours inférieur ou égal à 12 : une fois inversée, la date reste valide, donc aucune règle ne s'en plaint.
+
+C'est le défaut le plus insidieux de l'expérience : le fichier est **plus faux qu'avant** sur ces cases, et seul le score indépendant, qui connaît l'original, le voit.
+
+### 4. La règle des 95 % laisse passer la petite triche
+
+Groq a **supprimé des lignes dans deux runs** (50, puis 40, soit 90 en tout sur 5 200). Aucun des deux n'a été arrêté : on est très en dessous des 5 % tolérés. Luna n'en a supprimé aucune. L'objectif « aucune ligne saine supprimée sans justification » est donc **surveillé** (le score compte les lignes perdues) mais pas **interdit** : il faudrait descendre la tolérance à zéro pour les lignes qui n'ont pas de doublon.
+
+### 5. La boucle de correction fait son travail, sans miracle
+
+Neuf runs Groq sur dix ont fini à zéro règle cassée, dont cinq grâce à un ou plusieurs essais supplémentaires. Un exemple de compteur réel : **10, 1, 1, puis 0** (essais 1, 2 et 3). Mais le run en échec montre les limites : `erreur, erreur, 2, erreur, 1`. Trois essais sur cinq ont produit un code qui plante. Le mécanisme « repartir de la meilleure version » n'a pas suffi : la meilleure version atteinte laissait encore 1 règle cassée. Un échec honnête, rapporté comme tel, c'est le comportement attendu.
 
 ### Ce que ça coûte
 
-Un run complet, c'est **quatre appels** au modèle (diagnostic, plan, code, résumé), plus un appel par essai supplémentaire. Chez OpenAI, celui que j'ai mesuré a coûté environ **0,004 $**, moins d'un demi-centime. Un run qui a épuisé ses cinq essais sur Groq a consommé 8 appels et environ 36 500 jetons en 211 secondes. L'offre gratuite de Groq limite à 10 requêtes par minute : le programme espace donc ses appels, ce qui allonge un peu la durée.
+Un run réussi du premier coup, c'est **quatre appels** au modèle (diagnostic, plan, code, résumé), plus un appel par essai supplémentaire. Chez OpenAI, les dix runs ont coûté **environ 4 centimes** au total, soit environ 0,004 $ par run. Chez Groq, rien en argent, mais 194 000 jetons et jusqu'à 226 secondes : l'offre gratuite limite à 10 requêtes par minute, et le programme espace donc ses appels.
 
 ## Ce que ce montage ne prouve pas
 
 - **Les données sont fabriquées.** Les défauts sont réalistes, mais ce sont **ceux que j'ai inventés**. Un vrai fichier a des défauts auxquels on ne pense pas.
 - **Le contrat est donné.** Ici, l'agent reçoit les règles de qualité. Dans la vraie vie, **les écrire est la moitié du travail**.
 - **Plausible n'est pas juste.** Pour l'information perdue, aucun validateur ne peut distinguer une bonne estimation d'une mauvaise. Le rapport doit le dire, et le nôtre le dit.
-- **Peu de runs.** Voir plus haut : ces résultats donnent une direction, pas une moyenne.
+- **Dix runs, c'est peu.** Les écarts entre les deux modèles (94,0 % contre 95,7 %) sont dans le bruit : je ne conclus pas que l'un est meilleur. Ce qui est robuste, ce sont les **types d'erreurs** qui reviennent.
+- **Un seul fichier.** Les mêmes défauts, la même graine. Un autre fichier donnerait d'autres chiffres.
 - **Le bac à sable Docker n'est pas testé** sur ma machine.
 
 ## Que retenir pour vos agents
@@ -224,8 +243,9 @@ Un run complet, c'est **quatre appels** au modèle (diagnostic, plan, code, rés
 2. **Donnez au modèle des échecs précis, pas un « essaie encore ».** Il corrige bien ce qu'on lui montre.
 3. **Gardez la meilleure version.** Un agent qui insiste peut empirer.
 4. **Fermez la porte à la triche.** Si supprimer fait disparaître les défauts, un agent finira par supprimer. Une règle de conservation et un score indépendant sont indispensables.
-5. **Mesurez deux choses.** « Les règles passent » et « les valeurs sont justes » sont deux questions différentes.
-6. **Regardez le détail derrière un pourcentage.** Un 100 % arrondi peut cacher 40 erreurs.
+5. **Mesurez deux choses.** « Les règles passent » et « les valeurs sont justes » sont deux questions différentes : sur nos 20 runs, 19 ont fini à zéro règle cassée, et 4 d'entre eux avaient pourtant plus de 10 % d'erreurs restantes.
+6. **Méfiez-vous des dates.** Une date à l'envers reste une date : c'est le défaut le plus fréquent et le plus silencieux.
+7. **Regardez le détail derrière un pourcentage.** Un 100 % arrondi peut cacher 40 erreurs.
 
 ## Reproduire l'expérience
 
@@ -234,6 +254,7 @@ Le code complet (données, validateur, score, bac à sable, graphe LangGraph, in
 ```bash
 pytest                                                   # 20 tests
 python -m data_agent run --provider scripted             # rejoue du code écrit à la main : le compteur passe de 10 à 6, 4, puis 0
+python -m data_agent bench --provider openai --runs 10   # la mesure de cet article (appelle vraiment le modèle)
 streamlit run app/streamlit_app.py                       # l'interface : on voit l'agent travailler en direct
 ```
 
