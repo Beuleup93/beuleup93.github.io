@@ -51,6 +51,14 @@ Total : **10 141 erreurs injectées**. Certaines sont **réversibles** (un signe
 
 ## Le circuit
 
+En une minute, le principe en images :
+
+<figure class="not-prose mx-auto my-8 max-w-sm">
+  <video controls playsinline preload="metadata" aria-label="Explication animée de l'agent : le fichier cassé, les six étapes du graphe, les deux correcteurs, le bac à sable et les résultats sur dix runs par modèle." class="w-full rounded-xl border border-[var(--border)]">
+    <source src={`${import.meta.env.BASE_URL}videos/agent-data-explication.mp4`} type="video/mp4" />
+  </video>
+</figure>
+
 L'agent est un **graphe** à six étapes. Le point important est la flèche qui revient en arrière.
 
 ```mermaid
@@ -183,6 +191,14 @@ Et si tout échoue, le rapport présente la meilleure version, pas la dernière.
 ## Ce que les modèles ont donné
 
 Deux modèles ont été mesurés, **dix runs chacun**, sur le même fichier : `gpt-oss-120b` chez Groq (offre gratuite) et `gpt-6-luna` chez OpenAI, le moins cher de la gamme GPT-6 (environ 0,10 $ le million de jetons en entrée et 0,50 $ en sortie, tarifs relevés sur des sites tiers, à vérifier sur la page officielle). Chaque run repart de zéro : même fichier, mêmes règles, cinq essais maximum.
+
+Voici **un vrai run**, enregistré dans l'interface avec Groq. L'attente est accélérée ; tout ce qui s'affiche est réel, y compris les 100 lignes supprimées.
+
+<figure class="not-prose mx-auto my-8 max-w-sm">
+  <video controls playsinline preload="metadata" aria-label="Démonstration réelle : l'agent nettoie le fichier avec un modèle Groq, les règles cassées passent de 10 à 0, mais le score n'est que de 96,9 % et 100 lignes ont été supprimées." class="w-full rounded-xl border border-[var(--border)]">
+    <source src={`${import.meta.env.BASE_URL}videos/agent-data-demo.mp4`} type="video/mp4" />
+  </video>
+</figure>
 
 | | Groq `gpt-oss-120b` | OpenAI `gpt-6-luna` |
 |---|---|---|
