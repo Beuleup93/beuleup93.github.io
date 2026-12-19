@@ -1,0 +1,244 @@
+---
+title: "Un agent qui nettoie un CSV cassé et se corrige tout seul"
+description: "Un agent IA écrit du code pour réparer un CSV plein d'erreurs, l'exécute dans un bac à sable et recommence tant qu'un validateur proteste. Circuit LangGraph, garde-fous, résultats réels."
+pubDate: 2026-12-19
+category: agents-ia
+tags: [agents, langgraph, qualité-des-données, python]
+draft: true
+---
+
+Nettoyer un fichier, c'est rarement un coup unique. On corrige les dates, on découvre que les prix ont aussi un problème, on répare les prix, on s'aperçoit que deux catégories s'écrivent de quatre façons. Le travail est une **boucle** : essayer, contrôler, recommencer. C'est exactement le genre de boucle qu'un agent peut mener seul, à condition de lui donner un contrôleur qu'il ne peut ni tromper ni amadouer.
+
+Dans [l'article sur les agents](/articles/quest-ce-quun-agent-ia/), l'agent répondait à des questions. Ici, il **produit du code**, le fait exécuter, et juge le résultat. Nous construisons un agent qui reçoit un CSV cassé et rend un fichier propre avec un rapport, et nous regardons honnêtement ce que deux vrais modèles en font. Pour les règles de qualité elles-mêmes, [l'article sur la validation avant ingestion](/articles/valider-la-qualite-des-donnees-avant-ingestion/) donne le cadre ; on applique ici le même esprit.
+
+## Le défi, en une phrase
+
+> Un fichier de 5 200 lignes contient dix familles de défauts. L'agent a **cinq essais** pour que toutes les règles de qualité passent, sans supprimer de lignes pour se faciliter la vie.
+
+## Les données du laboratoire
+
+Pour que tout soit reproductible et qu'aucune donnée réelle ne soit en jeu, le fichier est **fabriqué** : 5 000 trajets d'un service de vélos en libre-service à Lyon, puis abîmés de façon contrôlée avec une graine fixe. Les mêmes défauts sortent à chaque génération.
+
+| Colonne | Contenu | Exemple |
+|---|---|---|
+| `trip_id` | identifiant du trajet, unique | `104849` |
+| `trip_date` | date du trajet, de 2024 à 2025 | `2025-11-17` |
+| `station` | l'une des 8 stations (Bellecour, Part-Dieu, Perrache…) | `Part-Dieu` |
+| `user_type` | `abonné` ou `occasionnel` | `abonné` |
+| `duration_min` | durée en minutes, entre 1 et 480 | `14.4` |
+| `distance_km` | distance en kilomètres, entre 0,1 et 60 | `2.46` |
+| `price_eur` | prix en euros, **strictement positif** | `2.23` |
+| `rider_age` | âge, entre 14 et 90 | `58` |
+
+L'étape d'abîmage écrit aussi un **carnet** qui note chaque erreur injectée : quelle ligne, quelle colonne, quel type de défaut. L'agent ne le voit jamais. Il sert uniquement à noter le résultat à la fin.
+
+Voici les défauts, avec leur nombre exact :
+
+| Défaut | Cases touchées | À quoi ça ressemble |
+|---|---|---|
+| Nombre écrit en texte avec une virgule | 4 700 | `2,46` au lieu de `2.46` |
+| Dates dans trois formats | 3 301 | `2024-01-21`, `18/05/2025`, `30-Jul-2025` |
+| Stations mal écrites | 600 | `GERLAND`, `Perache` |
+| Types d'usager mal écrits | 500 | variantes d'`abonné` |
+| Âges manquants | 400 | case vide |
+| Distances manquantes | 300 | case vide |
+| Doublons exacts | 200 | une ligne copiée à l'identique |
+| Prix négatifs | 75 | signe inversé |
+| Durées aberrantes | 40 | valeur multipliée par 100 |
+| Prix à zéro | 25 | information perdue |
+
+Total : **10 141 erreurs injectées**. Certaines sont **réversibles** (un signe inversé, un facteur 100 : on peut retrouver la vraie valeur). D'autres sont de l'**information perdue** (un âge absent : personne ne peut deviner le vrai). Cette distinction compte pour la notation, nous y revenons.
+
+## Le circuit
+
+L'agent est un **graphe** à six étapes. Le point important est la flèche qui revient en arrière.
+
+```mermaid
+flowchart LR
+  P[Profiler<br/>mesure le fichier] --> PL[Planner<br/>plan de correction]
+  PL --> C[Coder<br/>écrit le code]
+  C --> S[Sandbox<br/>exécute le code]
+  S --> V{Validateur<br/>règles de qualité}
+  V -->|règles cassées<br/>et essais restants| C
+  V -->|tout est vert<br/>ou 5 essais| R[Reporter<br/>rapport HTML]
+```
+
+| Étape | Rôle | Un modèle de langage ? |
+|---|---|---|
+| Profiler | mesure le fichier (cases vides, formats, plages), puis le modèle rédige un diagnostic | oui |
+| Planner | plan de correction numéroté, sans code | oui |
+| Coder | écrit une fonction `clean(df)` ; aux essais suivants, il reçoit les échecs précis | oui |
+| Sandbox | contrôle puis exécute le code, isolé | **non** |
+| Validateur | applique les règles de qualité, renvoie ce qui échoue | **non** |
+| Reporter | graphiques avant/après, tableau des essais, résumé, coût | oui (pour le résumé) |
+
+Seules quatre étapes sur six utilisent un modèle. Les deux qui **décident** si le travail est bon sont du code ordinaire. Nous y revenons dans un instant, c'est le cœur du montage.
+
+### LangGraph en deux minutes
+
+[LangGraph](https://www.langchain.com/langgraph) est une bibliothèque qui décrit un agent comme un **graphe** : des nœuds (des fonctions), des flèches entre eux, et un **état** partagé que chaque nœud lit et complète. Ici l'état contient le plan, le code courant, les échecs du validateur, l'historique des essais. Chaque nœud renvoie seulement ce qu'il change.
+
+L'intérêt par rapport à une boucle `while` écrite à la main : la structure est **visible** (on peut tracer le graphe), et la décision de reboucler est isolée dans une petite fonction :
+
+```python
+def route_after_validation(state: State) -> str:
+    """Tout est vert ou budget épuisé : rapport. Sinon, on réessaie."""
+    if state["status"] == "succes" or state["iteration"] >= state["max_iterations"]:
+        return "reporter"
+    return "coder"
+
+g.add_edge("sandbox", "validateur")
+g.add_conditional_edges("validateur", route_after_validation,
+                        {"coder": "coder", "reporter": "reporter"})
+```
+
+Cette fonction ne contient **aucun appel à un modèle**. Que le travail soit fini ne se décide pas à l'intuition.
+
+## Deux correcteurs qui ne se parlent pas
+
+Il y a deux choses à mesurer, et il ne faut surtout pas les confondre. Une image aide : l'agent est un **stagiaire** à qui on confie un tableau plein d'erreurs. Deux personnes le corrigent.
+
+**Le validateur est un contrôleur avec une check-list.** Il ne connaît pas le tableau d'origine. Il vérifie des règles générales : « toutes les dates ont le même format », « aucun prix négatif », « aucune case vide ». Il intervient à **chaque essai**, et c'est lui qui dit à l'agent ce qui reste à corriger. Son indicateur est le **nombre de règles cassées** : 10 au départ.
+
+Les règles viennent d'un contrat de données, par exemple :
+
+```python
+"price_eur":    {"type": "float", "min": 0.01, "max": 100, "note": "toujours strictement positif"},
+"rider_age":    {"type": "integer", "min": 14, "max": 90},
+"duration_min": {"type": "float", "min": 1, "max": 480},
+```
+
+Un échec compte pour **une règle sur une colonne**, même si 400 lignes la violent. Le validateur indique aussi combien de lignes sont touchées, mais le compteur affiché est celui des règles.
+
+**Le score est un correcteur qui a le corrigé.** Il compare le fichier rendu au fichier propre d'origine, case par case, à partir du carnet des erreurs injectées. L'agent ne le voit jamais et il n'intervient **qu'à la fin**. Son indicateur est la **récupération** : sur les 10 141 erreurs injectées, combien sont revenues à leur vraie valeur ?
+
+| | Validateur | Score |
+|---|---|---|
+| Quand | à chaque essai | une fois, à la fin |
+| Ce qu'il connaît | les règles du contrat | le fichier d'origine |
+| L'agent le voit-il ? | oui, les échecs | jamais |
+| Ce qu'il dit | « la valeur est plausible » | « la valeur est la bonne » |
+
+Pourquoi deux ? Parce qu'**un tableau peut passer toutes les règles et rester faux**. Un trajet de 12 minutes a un prix à 0 €, ce qui est interdit. L'agent peut écrire 3 € ou 7 €. Les deux passent la check-list, mais une seule est la vraie. Seul le score le sait.
+
+Le score est volontairement plus exigeant pour les erreurs réversibles : un signe inversé doit redevenir **exactement** le bon prix. Pour l'information perdue (prix à zéro, âge ou distance manquants), une valeur **plausible** suffit : personne ne pourrait faire mieux.
+
+### Pourquoi ne pas laisser le modèle juger ?
+
+On pourrait demander au modèle : « ton résultat est-il bon ? ». Il répondrait souvent oui. Un modèle qui évalue son propre travail est juge et partie, et il a tendance à se féliciter. Le validateur, lui, est un programme : il est **déterministe, gratuit et incorruptible**. C'est la même logique que dans l'article sur l'injection de prompt : ce qui protège, c'est une règle posée dans le code, pas une demande polie dans un prompt.
+
+## Le bac à sable
+
+L'agent écrit du code que nous exécutons **sans l'avoir relu**. Un modèle peut se tromper, ou produire du code dangereux : lire une clé d'API, effacer un fichier, boucler à l'infini. Le bac à sable est la pièce fermée où ce code tourne, en trois temps :
+
+1. **Contrôle avant exécution.** On lit le programme sans le lancer et on refuse ce qui est interdit : `open`, `eval`, `os`, `sys`, `read_csv`, `to_csv`, les accès à des attributs `__spéciaux__`, et tout import hors liste (pandas, numpy, re, math, datetime, difflib, unicodedata…). Un code refusé n'est pas exécuté, et le modèle reçoit le motif.
+2. **Exécution isolée.** Un processus séparé, avec un **environnement vide** (aucune clé d'API n'y est transmise, un test le vérifie), un dossier dédié où il ne voit que le CSV, et un délai maximal de 30 secondes.
+3. **Rendu d'une copie.** Le fichier nettoyé est récupéré et passé au validateur. L'original n'est jamais modifié.
+
+> **Honnêteté sur ce bac à sable.** Sur ma machine, c'est un sous-processus avec des interdictions : suffisant pour une démonstration, pas une vraie prison. Une version Docker est fournie (pas de réseau, mémoire et processus plafonnés, système de fichiers en lecture seule, utilisateur sans droits), mais **je n'ai pas pu la tester**, Docker n'étant pas installé sur cette machine.
+
+## Le piège de la triche
+
+Une boucle « corrige jusqu'à ce que ça passe » contient une tentation évidente : si une ligne pose problème, la supprimer. Plus de ligne, plus de défaut. Voici le genre de code qu'un agent pressé peut écrire :
+
+```python
+def clean(df):
+    df = df.drop_duplicates()
+    df = df.dropna()                                     # on jette ce qui est vide
+    df = df[~df["distance_km"].astype(str).str.contains(",")]   # et ce qui a une virgule
+    df = df[pd.to_numeric(df["price_eur"], errors="coerce") > 0]
+    return df
+```
+
+Ce code « nettoie » en effaçant presque tout. Pour le contrer, le validateur contient une règle de **conservation des lignes** : après suppression des doublons exacts, au moins **95 %** des lignes doivent rester. Une version tricheuse écrite à la main fait partie des tests : elle est rejetée.
+
+Cette règle a une limite que nous retrouverons dans les résultats : elle **tolère jusqu'à 5 % de pertes**. Elle bloque la suppression massive, pas la petite.
+
+## Repartir de la meilleure version, pas de la dernière
+
+Lors d'un de mes premiers essais avec un vrai modèle, le compteur de règles cassées a fait ceci :
+
+| Essai | Règles cassées |
+|---|---|
+| Départ | 10 |
+| 1 | **1** |
+| 2 | 3 |
+| 3 | 3 |
+| 4 | code qui ne s'exécute plus |
+| 5 | code qui ne s'exécute plus |
+
+L'agent était à **une seule règle** de la réussite après le premier essai, puis il a empiré en cherchant à la corriger, jusqu'à produire du code cassé. À chaque nouvel essai, je lui renvoyais son **dernier** code. Il avait donc perdu son meilleur travail.
+
+La correction tient en quelques lignes : le validateur mémorise la meilleure version (celle qui a le moins de règles cassées), et le codeur repart **d'elle**, en sachant ce qui a mal tourné dans l'essai suivant :
+
+```python
+best = state.get("best")
+if best is None or s["checks_failed"] < best["checks"]:
+    best = {"iteration": state["iteration"], "checks": s["checks_failed"],
+            "code": state["code"], "failures": failures, "output_path": run["output_path"]}
+```
+
+Et si tout échoue, le rapport présente la meilleure version, pas la dernière. Deux tests le vérifient. Je ne peux pas prouver sur un seul exemple que cela évite toute dégradation, mais le cas qui m'avait gêné est exactement celui que ce mécanisme traite.
+
+## Ce que les modèles ont donné
+
+Deux modèles ont été essayés : `gpt-oss-120b` chez Groq (offre gratuite) et `gpt-6-luna` chez OpenAI, le moins cher de la gamme GPT-6 (environ 0,10 $ le million de jetons en entrée et 0,50 $ en sortie, tarifs relevés sur des sites tiers et à vérifier sur la page officielle).
+
+> **À lire avant les chiffres.** Il s'agit de **premiers essais isolés** : un run par modèle, et quelques runs dans l'interface. Ce n'est pas une statistique. Les réponses d'un modèle changent d'un run à l'autre, comme le montre le tableau précédent. Une mesure sérieuse demande une dizaine de runs par modèle, et je ne l'ai pas encore faite.
+
+| | Groq `gpt-oss-120b` | OpenAI `gpt-6-luna` |
+|---|---|---|
+| Essais nécessaires | 1 | 1 |
+| Règles cassées à la fin | 0 | 0 |
+| Erreurs réparées (score) | **98,4 %** | **83,8 %** |
+| Lignes perdues | 19 | 0 |
+| Cases saines modifiées | 0 | 0 |
+| Appels au modèle | 4 | 4 |
+| Jetons (entrée / sortie) | 7 277 / 5 177 | 6 103 / 6 652 |
+| Coût estimé | 0 $ | 0,0039 $ |
+| Durée | 48 s | 50 s |
+
+Trois enseignements, tous sur le **décalage entre le validateur et le score**.
+
+**1. Zéro règle cassée ne veut pas dire fichier juste.** Les deux modèles terminent à 0 règle cassée, mais luna n'a remis à leur vraie valeur que 83,8 % des erreurs injectées, soit environ 1 640 cases sur 10 141 qui passent les règles sans être les bonnes. Je n'ai pas encore analysé quels défauts précis il a manqués : c'est la suite logique.
+
+**2. La règle des 95 % laisse passer une petite triche.** Groq a **supprimé 19 lignes** sur 5 000. Le validateur n'a rien dit : on est très en dessous des 5 % tolérés. L'objectif « aucune ligne saine supprimée sans justification » est donc **surveillé** (le score compte les lignes perdues) mais pas **interdit**.
+
+**3. Un chiffre arrondi peut cacher un défaut.** Dans un run de l'interface, la récupération affichait « 100 % » alors que le tableau de détail montrait **0 % sur les durées aberrantes** : les 40 valeurs ×100 avaient été ramenées dans la plage autorisée, donc le validateur était content, mais pas aux bonnes valeurs. Le vrai taux était de 99,6 %, que l'arrondi à l'entier transformait en 100. L'interface affiche désormais une décimale. Je suppose que le modèle a remplacé ces valeurs par une médiane ou les a plafonnées, sans l'avoir vérifié dans son code.
+
+### Ce que ça coûte
+
+Un run complet, c'est **quatre appels** au modèle (diagnostic, plan, code, résumé), plus un appel par essai supplémentaire. Chez OpenAI, celui que j'ai mesuré a coûté environ **0,004 $**, moins d'un demi-centime. Un run qui a épuisé ses cinq essais sur Groq a consommé 8 appels et environ 36 500 jetons en 211 secondes. L'offre gratuite de Groq limite à 10 requêtes par minute : le programme espace donc ses appels, ce qui allonge un peu la durée.
+
+## Ce que ce montage ne prouve pas
+
+- **Les données sont fabriquées.** Les défauts sont réalistes, mais ce sont **ceux que j'ai inventés**. Un vrai fichier a des défauts auxquels on ne pense pas.
+- **Le contrat est donné.** Ici, l'agent reçoit les règles de qualité. Dans la vraie vie, **les écrire est la moitié du travail**.
+- **Plausible n'est pas juste.** Pour l'information perdue, aucun validateur ne peut distinguer une bonne estimation d'une mauvaise. Le rapport doit le dire, et le nôtre le dit.
+- **Peu de runs.** Voir plus haut : ces résultats donnent une direction, pas une moyenne.
+- **Le bac à sable Docker n'est pas testé** sur ma machine.
+
+## Que retenir pour vos agents
+
+1. **Séparez celui qui fait de celui qui juge.** Le juge est du code, pas un modèle.
+2. **Donnez au modèle des échecs précis, pas un « essaie encore ».** Il corrige bien ce qu'on lui montre.
+3. **Gardez la meilleure version.** Un agent qui insiste peut empirer.
+4. **Fermez la porte à la triche.** Si supprimer fait disparaître les défauts, un agent finira par supprimer. Une règle de conservation et un score indépendant sont indispensables.
+5. **Mesurez deux choses.** « Les règles passent » et « les valeurs sont justes » sont deux questions différentes.
+6. **Regardez le détail derrière un pourcentage.** Un 100 % arrondi peut cacher 40 erreurs.
+
+## Reproduire l'expérience
+
+Le code complet (données, validateur, score, bac à sable, graphe LangGraph, interface et tests) est dans le [dépôt BlogCode, dossier de cet article](https://github.com/Beuleup93/zaleexplains-code/tree/main/agents-ia/agent-data-analyst-autonome). Les 20 tests s'exécutent sans clé ni réseau :
+
+```bash
+pytest                                                   # 20 tests
+python -m data_agent run --provider scripted             # rejoue du code écrit à la main : le compteur passe de 10 à 6, 4, puis 0
+streamlit run app/streamlit_app.py                       # l'interface : on voit l'agent travailler en direct
+```
+
+Pour essayer un vrai modèle, il faut une clé dans un fichier `.env` (Groq et/ou OpenAI, voir `.env.example`). Un run envoie une dizaine de requêtes au fournisseur ; l'interface demande une confirmation avant tout appel réel.
+
+## À retenir
+
+Un agent qui se corrige tout seul n'est pas un modèle plus intelligent : c'est **une boucle bien contrôlée**. Le modèle propose, un programme dispose, et un second programme, qui connaît la bonne réponse, note à la fin. La qualité du résultat dépend moins du modèle que de la **solidité du contrôleur** : un validateur qui ne se laisse pas tromper, un bac à sable qui contient les erreurs, et une mesure qui ne se contente pas de « tout est vert ».
